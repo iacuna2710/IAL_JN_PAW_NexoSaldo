@@ -117,3 +117,10 @@ Remove-Item Env:NEXOSALDO_TEST_SQL
 
 Sin esa variable, las pruebas de integración SQL aparecen como omitidas. Las pruebas de recuperación
 unitarias usan un correo falso y no envían mensajes reales.
+
+## 6. Solicitudes de soporte (tickets)
+
+`BD/Migraciones/008_Solicitudes.sql` crea las tablas `Solicitud` y `SolicitudEstado` (Abierto, Atendido,
+Cancelado) y los procedimientos `sp_RegistrarSolicitud` (asigna la solicitud al administrador activo con
+menos solicitudes abiertas; falla si no hay ninguno) y `sp_CancelarSolicitud` (solo el dueño y solo si
+sigue abierta). Por ahora es solo base de datos: todavía no hay API ni pantallas que la usen.
