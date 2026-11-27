@@ -7,6 +7,8 @@ namespace PAW_Jueves_API.Models
     public class CredencialesUsuario
     {
         public int IdUsuario { get; set; }
+        public short IdRol { get; set; }
+        public string NombreRol { get; set; } = string.Empty;
         public string NombreCompleto { get; set; } = string.Empty;
         public string? FotoPerfil { get; set; }
         public string Moneda { get; set; } = "CRC";

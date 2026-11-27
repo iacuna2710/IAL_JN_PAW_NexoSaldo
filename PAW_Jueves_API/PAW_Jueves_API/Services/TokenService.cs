@@ -12,7 +12,7 @@ namespace PAW_Jueves_API.Services
     {
         private readonly JwtOptions _jwt = opciones.Value;
 
-        public string Generar(int idUsuario, string nombreCompleto)
+        public string Generar(int idUsuario, string nombreCompleto, string nombreRol = "Usuario")
         {
             var credenciales = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.Clave)),
@@ -27,7 +27,8 @@ namespace PAW_Jueves_API.Services
                 Subject = new ClaimsIdentity(
                 [
                     new Claim(JwtRegisteredClaimNames.Sub, idUsuario.ToString()),
-                    new Claim(JwtRegisteredClaimNames.Name, nombreCompleto)
+                    new Claim(JwtRegisteredClaimNames.Name, nombreCompleto),
+                    new Claim("role", nombreRol)
                 ])
             };
 

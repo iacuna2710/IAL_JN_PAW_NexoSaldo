@@ -106,11 +106,21 @@
           <button class="navbar-profile-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
                   aria-expanded="false" id="profile-dropdown">
             @{
-              // Foto de la sesión; si el usuario no ha subido ninguna, se usa la imagen por defecto
               var fotoPerfil = Context.Session.GetString(ClavesSesion.FotoPerfil);
+              var nombrePerfil = Context.Session.GetString(ClavesSesion.NombreCompleto);
             }
-            <img src="@(string.IsNullOrEmpty(fotoPerfil) ? Url.Content("~/images/avatar.png") : fotoPerfil)" alt="Foto de perfil" class="navbar-profile-img">
-            <span class="navbar-profile-name d-none d-md-inline">@Context.Session.GetString(ClavesSesion.NombreCompleto)</span>
+            @if (string.IsNullOrEmpty(fotoPerfil))
+            {
+              <span class="navbar-profile-img rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center" aria-label="Iniciales del perfil">@PAW_Jueves.Services.InicialesPerfil.Obtener(nombrePerfil)</span>
+            }
+            else
+            {
+              <img src="@fotoPerfil" alt="Foto de perfil" class="navbar-profile-img">
+            }
+            <span class="navbar-profile-name d-none d-md-inline-block text-start">
+              <span class="d-block">@nombrePerfil</span>
+              <small class="d-block text-muted">@Context.Session.GetString(ClavesSesion.NombreRol)</small>
+            </span>
             <i class="bi bi-chevron-down navbar-profile-caret"></i>
           </button>
           <ul class="dropdown-menu dropdown-menu-end dropdown-menu-profile" aria-labelledby="profile-dropdown">
@@ -145,7 +155,7 @@
     <footer class="footer-custom">
       <div class="footer-left">
         <span class="footer-logo">
-          <i class="bi bi-asterisk"></i> Spark Admin
+          <i class="bi bi-asterisk"></i> Nexo Saldo
         </span>
       </div>
     </footer>

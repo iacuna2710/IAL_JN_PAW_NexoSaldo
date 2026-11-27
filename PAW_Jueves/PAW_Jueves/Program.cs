@@ -100,6 +100,10 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 // use HttpContext.Session (controladores y vistas como Error.cshtml).
 app.UseSession();
 
+// Las llamadas fetch (asistente, resumen IA) reciben JSON en vez de la página de error.
+// Va ANTES del exception handler para atrapar primero esas peticiones.
+app.UseMiddleware<PAW_Jueves.Middleware.ManejoErroresMiddleware>();
+
 // Si una acción lanza una excepción no controlada, se re-ejecuta en /Error/CapturarError,
 // que muestra la vista de error amigable (ver ErrorController).
 app.UseExceptionHandler("/Error/CapturarError");
@@ -139,3 +143,6 @@ app.MapControllerRoute(
 
 // Arranca el servidor (https://localhost:7280 en el perfil https)
 app.Run();
+
+// Necesario para WebApplicationFactory<Program> en las pruebas.
+public partial class Program;

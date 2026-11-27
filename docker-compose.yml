@@ -60,6 +60,11 @@ services:
       Gemini__ApiKey: "${GEMINI_API_KEY:-}"
       # Link de recuperacion: apunta al puerto publicado del servicio web
       Variables__LinkForgot: "http://localhost:5051/Home/ChangePassword/"
+      Recuperacion__Clave: "${RECUPERACION_CLAVE:-}"
+      Correo__Servidor: "${CORREO_SERVIDOR:-smtp.gmail.com}"
+      Correo__Puerto: "${CORREO_PUERTO:-587}"
+      Correo__Cuenta: "${CORREO_CUENTA:-}"
+      Correo__Clave: "${CORREO_CLAVE:-}"
     depends_on:
       db-init:
         condition: service_completed_successfully

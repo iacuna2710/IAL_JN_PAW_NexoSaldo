@@ -1,4 +1,4 @@
-﻿namespace PAW_Jueves.Models
+namespace PAW_Jueves.Models
 {
     /// <summary>
     /// Representa el JSON que responde la API. HomeController lo usa SOLO cuando la API responde
@@ -18,6 +18,8 @@
 
         /// <summary>Id del usuario; la API lo envía al iniciar sesión. En errores vale 0.</summary>
         public int IdUsuario { get; set; }
+        public short IdRol { get; set; }
+        public string NombreRol { get; set; } = string.Empty;
 
         /// <summary>Ruta de la foto de perfil, si el usuario ya subió una.</summary>
         public string? FotoPerfil { get; set; }

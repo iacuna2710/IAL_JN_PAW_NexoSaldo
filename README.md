@@ -67,3 +67,53 @@ dotnet test PAW_Jueves_API/PAW_Jueves_API.Tests
 ```
 
 Las pruebas de Gemini usan un servidor falso: no necesitan clave ni gastan cuota. El CI (GitHub Actions) las corre en cada push.
+
+## 5. Recuperación de acceso, roles y errores
+
+Aplicar `BD/Migraciones/007_RecuperacionRolesErrores.sql` después de las migraciones anteriores
+(con Docker: `docker compose up db-init`). Los usuarios existentes y nuevos reciben el rol
+`Usuario`; ningún usuario se convierte automáticamente en administrador. La respuesta de login,
+la sesión y el JWT incluyen el rol. El encabezado muestra nombre, rol y foto o iniciales.
+No se añade un panel administrativo.
+
+La recuperación requiere configurar los siguientes secretos de la API, mediante `dotnet user-secrets set`
+con `--project PAW_Jueves_API/PAW_Jueves_API`, o variables de entorno con `__` en lugar de `:`:
+
+| Clave | Valor |
+|---|---|
+| `Recuperacion:Clave` | 64 bytes aleatorios codificados en Base64, generados para esta instalación |
+| `Correo:Servidor` | Servidor SMTP, por ejemplo `smtp.gmail.com` |
+| `Correo:Puerto` | `587` (STARTTLS) o `465` (TLS desde la conexión) |
+| `Correo:Cuenta` | Cuenta remitente y usuario SMTP |
+| `Correo:Clave` | Contraseña de aplicación SMTP |
+| `Variables:LinkForgot` | URL pública terminada en `/Home/ChangePassword/`, HTTPS excepto localhost |
+
+En PowerShell, genere y guarde la clave sin imprimirla:
+
+```powershell
+$claveRecuperacion = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
+dotnet user-secrets set "Recuperacion:Clave" $claveRecuperacion --project PAW_Jueves_API/PAW_Jueves_API
+Remove-Variable claveRecuperacion
+```
+
+Para Docker, completar las variables correspondientes de `.env.example` en `.env`.
+Sin configuración SMTP o clave de recuperación, Login y el resto del sistema siguen disponibles,
+pero la recuperación falla explícitamente. No se registra el enlace ni se devuelve en la respuesta.
+La API espera la aceptación del correo por SMTP; esto no garantiza su entrega a la bandeja de entrada.
+
+El enlace vence en una hora y es de un solo uso. SQL guarda solamente su huella SHA-256;
+el consumo y la actualización BCrypt se realizan en una misma transacción. Rotar la clave invalida
+los enlaces anteriores. Los JWT ya emitidos conservan su vencimiento actual.
+Los errores técnicos de la API se guardan en `dbo.Error` y en `ILogger`; si SQL falla, queda el log.
+
+Las pruebas SQL son opcionales y usan una base temporal aislada, que eliminan al terminar.
+La cuenta necesita permisos para crear y eliminar esa base. Ejemplo en PowerShell:
+
+```powershell
+$env:NEXOSALDO_TEST_SQL = 'Server=localhost;Integrated Security=True;TrustServerCertificate=True'
+dotnet test PAW_Jueves_API/PAW_Jueves_API.Tests
+Remove-Item Env:NEXOSALDO_TEST_SQL
+```
+
+Sin esa variable, las pruebas de integración SQL aparecen como omitidas. Las pruebas de recuperación
+unitarias usan un correo falso y no envían mensajes reales.

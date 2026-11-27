@@ -30,7 +30,8 @@
                 <label for="Identificacion" class="login-form-label">Identificación</label>
                 <div class="login-input-group">
                     <i class="bi bi-person-badge input-icon"></i>
-                    <input type="text" asp-for="Identificacion" class="login-input">
+                    <input type="text" asp-for="Identificacion" class="login-input"
+                           oninput="ConsultarNombrePersona();">
                 </div>
                 <span asp-validation-for="Identificacion" class="text-danger small d-block mt-1"></span>
             </div>
@@ -79,3 +80,7 @@
 
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/registro.js" asp-append-version="true"></script>
+}

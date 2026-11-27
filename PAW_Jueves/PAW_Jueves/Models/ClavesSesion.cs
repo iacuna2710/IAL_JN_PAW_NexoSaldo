@@ -11,6 +11,8 @@ namespace PAW_Jueves.Models
 
         /// <summary>Id del usuario que inició sesión. Si no existe, no hay sesión.</summary>
         public const string IdUsuario = "IdUsuario";
+        public const string IdRol = "IdRol";
+        public const string NombreRol = "NombreRol";
 
         /// <summary>Nombre que se muestra en la barra superior.</summary>
         public const string NombreCompleto = "NombreCompleto";

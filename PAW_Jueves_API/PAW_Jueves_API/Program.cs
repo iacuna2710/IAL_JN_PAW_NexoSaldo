@@ -18,7 +18,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ==================== 1. Registro de servicios ====================
 
-// Busca y activa todas las clases que heredan de ControllerBase (HomeController, ErrorController)
+// Busca y activa todas las clases que heredan de ControllerBase (HomeController, etc.)
 builder.Services.AddControllers();
 
 // Genera automáticamente un documento OpenAPI (JSON) que describe todos los endpoints,
@@ -31,6 +31,10 @@ builder.Services.AddOpenApi();
 // (Las otras opciones son AddTransient = una nueva cada vez que se pide, y
 //  AddSingleton = una sola para toda la aplicación.)
 builder.Services.AddScoped<IPasswordService, PasswordService>();
+builder.Services.AddScoped<IRecuperacionStore, RecuperacionStore>();
+builder.Services.AddScoped<RecuperacionService>();
+builder.Services.AddScoped<ICorreoService, CorreoService>();
+builder.Services.AddScoped<IRegistroErrorService, RegistroErrorService>();
 builder.Services.AddSingleton<IHashService, HashService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 // BitacoraService lee la IP del usuario de la petición actual: necesita IHttpContextAccessor
@@ -78,6 +82,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Clave)),
             ValidateLifetime = true,
+            RoleClaimType = "role",
             ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
@@ -120,6 +125,10 @@ var app = builder.Build();
 
 // ==================== 2. Pipeline (el orden importa) ====================
 
+// Primer middleware: atrapa las excepciones de todo lo que viene después y responde JSON
+// { "mensaje": "..." } sin detalle técnico (ver ManejoErroresMiddleware).
+app.UseMiddleware<PAW_Jueves_API.Middleware.ManejoErroresMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     // Solo cuando ASPNETCORE_ENVIRONMENT = Development (así está en launchSettings.json):
@@ -128,10 +137,6 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
-
-// Si una petición lanza una excepción no controlada, se re-ejecuta en
-// /api/Error/CapturarError, que responde 500 con un mensaje genérico (ver ErrorController).
-app.UseExceptionHandler("/api/Error/CapturarError");
 
 // Si alguien llama por http://, se le responde con una redirección a https://
 app.UseHttpsRedirection();
@@ -151,3 +156,6 @@ app.MapControllers();
 
 // Arranca el servidor y queda escuchando peticiones (https://localhost:7122 en el perfil https)
 app.Run();
+
+// Necesario para que las pruebas de integración (WebApplicationFactory<Program>) vean el punto de entrada.
+public partial class Program;

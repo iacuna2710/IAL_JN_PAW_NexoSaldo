@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using PAW_Jueves.Filters;
@@ -69,6 +69,8 @@ namespace PAW_Jueves.Controllers
                 HttpContext.Session.Clear();
                 HttpContext.Session.SetString(ClavesSesion.Token, respuesta.Datos.Token);
                 HttpContext.Session.SetInt32(ClavesSesion.IdUsuario, respuesta.Datos.IdUsuario);
+                HttpContext.Session.SetInt32(ClavesSesion.IdRol, respuesta.Datos.IdRol);
+                HttpContext.Session.SetString(ClavesSesion.NombreRol, respuesta.Datos.NombreRol);
                 HttpContext.Session.SetString(ClavesSesion.NombreCompleto, respuesta.Datos.NombreCompleto);
                 HttpContext.Session.SetString(ClavesSesion.FotoPerfil, respuesta.Datos.FotoPerfil ?? string.Empty);
                 HttpContext.Session.SetString(ClavesSesion.Moneda, respuesta.Datos.Moneda);
@@ -136,36 +138,49 @@ namespace PAW_Jueves.Controllers
             return View();
         }
 
-        /// <summary>
-        /// POST /Home/Forgot. Si la API responde 200 OK (el correo existe y se generó el link de
-        /// recuperación) vuelve al Login; si no, muestra el mensaje de la API.
-        /// </summary>
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("login")]
         [HttpPost]
         public async Task<IActionResult> Forgot(ForgotRequestModel model, CancellationToken cancellationToken)
         {
-            if (!ModelState.IsValid)
-                return View(model);
-
+            if (!ModelState.IsValid) return View(model);
             var respuesta = await _api.PostAsync<UsuarioResponse>("Home/Forgot", model, cancellationToken);
-
             if (respuesta.Estado == HttpStatusCode.OK)
-                return RedirectToAction("Login", "Home");
-
+            {
+                TempData["Mensaje"] = respuesta.Datos?.Mensaje;
+                return RedirectToAction("Login");
+            }
             ViewBag.Mensaje = MensajeDeError(respuesta);
             return View(model);
         }
 
         #endregion
 
-        /// <summary>
-        /// GET /Home/ChangePassword/{id}. Página a la que apuntará el link de recuperación que genera
-        /// la API. Estado actual: el id todavía no se usa y la vista dice "EN CONSTRUCCION".
-        /// </summary>
-        /// <param name="id">Token cifrado que viene al final del link de recuperación.</param>
-        public IActionResult ChangePassword(string id)
+        [HttpGet]
+        public IActionResult ChangePassword(string? id)
         {
-            return View();
+            Response.Headers.CacheControl = "no-store";
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            return View(new ChangePasswordRequestModel { Token = id ?? string.Empty });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [EnableRateLimiting("login")]
+        public async Task<IActionResult> ChangePassword(ChangePasswordRequestModel model, CancellationToken cancellationToken)
+        {
+            Response.Headers.CacheControl = "no-store";
+            Response.Headers["Referrer-Policy"] = "no-referrer";
+            if (!ModelState.IsValid) return View(model);
+            var respuesta = await _api.PutAsync<UsuarioResponse>("Home/ChangePassword", model, cancellationToken);
+            if (respuesta.Estado == HttpStatusCode.OK)
+            {
+                HttpContext.Session.Clear();
+                TempData["Mensaje"] = respuesta.Datos?.Mensaje;
+                return RedirectToAction("Login");
+            }
+            ViewBag.Mensaje = MensajeDeError(respuesta);
+            return View(model);
         }
 
         /// <summary>

@@ -8,6 +8,6 @@ namespace PAW_Jueves_API.Services
         /// Los endpoints protegidos con [Authorize] leen el IdUsuario de aquí, NUNCA del cuerpo
         /// de la petición: así nadie puede leer o cambiar datos de otro usuario cambiando un número.
         /// </summary>
-        string Generar(int idUsuario, string nombreCompleto);
+        string Generar(int idUsuario, string nombreCompleto, string nombreRol = "Usuario");
     }
 }

@@ -17,10 +17,9 @@ document.addEventListener('DOMContentLoaded', function () {
      * Password Visibility Toggle Logic
      * Enables toggling password input between obscured dots and plain text.
      */
-    const togglePassword = document.getElementById('toggle-password');
-    const passwordInput = document.getElementById('Contrasenna');
-
-    if (togglePassword && passwordInput) {
+    document.querySelectorAll('.password-toggle-btn').forEach(function (togglePassword) {
+        const passwordInput = togglePassword.closest('.login-input-group')?.querySelector('input');
+        if (!passwordInput) return;
         togglePassword.addEventListener('click', function () {
             // Toggle input type attribute
             const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
@@ -33,16 +32,16 @@ document.addEventListener('DOMContentLoaded', function () {
                     icon.classList.remove('bi-eye');
                     icon.classList.add('bi-eye-slash');
                 }
-                this.setAttribute('aria-label', 'Hide password');
+                this.setAttribute('aria-label', 'Ocultar contraseña');
             } else {
                 if (icon) {
                     icon.classList.remove('bi-eye-slash');
                     icon.classList.add('bi-eye');
                 }
-                this.setAttribute('aria-label', 'Show password');
+                this.setAttribute('aria-label', 'Mostrar contraseña');
             }
         });
-    }
+    });
 
     /**
      * Client-Side Form Validation Logic

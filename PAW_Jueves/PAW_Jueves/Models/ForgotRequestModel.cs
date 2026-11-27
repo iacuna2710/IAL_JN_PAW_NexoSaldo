@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace PAW_Jueves.Models
 {
@@ -19,6 +19,7 @@ namespace PAW_Jueves.Models
         /// muestra "El correo electrónico es obligatorio".
         /// </summary>
         [Required(ErrorMessage = "El correo electrónico es obligatorio")]
+        [EmailAddress(ErrorMessage = "Ingrese un correo válido"), StringLength(100)]
         public string CorreoElectronico { get; set; } = string.Empty;
     }
 }

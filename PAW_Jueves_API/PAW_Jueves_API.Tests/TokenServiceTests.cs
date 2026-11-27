@@ -35,6 +35,18 @@ namespace PAW_Jueves_API.Tests
             Assert.True(resultado.IsValid);
             Assert.Equal("1004", resultado.Claims[JwtRegisteredClaimNames.Sub]);
             Assert.Equal("Isaac", resultado.Claims[JwtRegisteredClaimNames.Name]);
+            Assert.Equal("Usuario", resultado.Claims["role"]);
+        }
+
+        [Fact]
+        public async Task Generar_RolAdministrador_EsReconocidoPorClaimsPrincipal()
+        {
+            var token = new TokenService(Microsoft.Extensions.Options.Options.Create(Opciones)).Generar(1, "Ana", "Administrador");
+            var parametros = Parametros(Opciones.Clave);
+            parametros.RoleClaimType = "role";
+            var resultado = await new JsonWebTokenHandler().ValidateTokenAsync(token, parametros);
+            Assert.True(resultado.IsValid);
+            Assert.True(new System.Security.Claims.ClaimsPrincipal(resultado.ClaimsIdentity).IsInRole("Administrador"));
         }
 
         [Fact]
