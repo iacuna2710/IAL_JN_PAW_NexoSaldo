@@ -14,6 +14,9 @@ namespace PAW_Jueves.Models
         public int IdEstado { get; set; }
         public string NombreEstado { get; set; } = string.Empty;
         public string NombreAdmin { get; set; } = string.Empty;
+
+        /// <summary>Quien creó la solicitud (lo ve el administrador).</summary>
+        public string NombreUsuario { get; set; } = string.Empty;
         public string Mensaje { get; set; } = string.Empty;
 
         public bool EstaAbierta => IdEstado == 1;

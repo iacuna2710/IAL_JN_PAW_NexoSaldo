@@ -20,6 +20,9 @@ namespace PAW_Jueves.Filters
         /// <summary>True solo para las acciones del Lock Screen, que deben funcionar con la pantalla bloqueada.</summary>
         public bool PermitirBloqueado { get; set; }
 
+        /// <summary>Si es mayor que 0, solo ese rol entra (1 Usuario, 2 Administrador); los demás van al Dashboard.</summary>
+        public int Rol { get; set; }
+
         public override void OnActionExecuting(ActionExecutingContext context)
         {
             var sesion = context.HttpContext.Session;
@@ -32,6 +35,8 @@ namespace PAW_Jueves.Filters
 
             if (!PermitirBloqueado && sesion.GetInt32(ClavesSesion.Bloqueado) == 1)
                 context.Result = new RedirectToActionResult("LockScreen", "Bloqueo", null);
+            else if (Rol > 0 && sesion.GetInt32(ClavesSesion.IdRol) != Rol)
+                context.Result = new RedirectToActionResult("Index", "Home", null);
         }
     }
 }

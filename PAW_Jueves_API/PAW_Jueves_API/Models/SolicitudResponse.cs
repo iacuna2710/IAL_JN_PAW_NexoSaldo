@@ -16,5 +16,8 @@ namespace PAW_Jueves_API.Models
 
         /// <summary>Administrador que la atiende.</summary>
         public string NombreAdmin { get; set; } = string.Empty;
+
+        /// <summary>Usuario que creó la solicitud (lo ve el administrador).</summary>
+        public string NombreUsuario { get; set; } = string.Empty;
     }
 }

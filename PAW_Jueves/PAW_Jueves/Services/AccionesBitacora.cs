@@ -21,7 +21,8 @@ namespace PAW_Jueves.Services
             ["MovimientoCreado"] = ("Registró un movimiento", "bi-plus-circle", false),
             ["MovimientoEliminado"] = ("Eliminó un movimiento", "bi-trash", false),
             ["SolicitudCreada"] = ("Creó una solicitud de soporte", "bi-mailbox", false),
-            ["SolicitudCancelada"] = ("Canceló una solicitud de soporte", "bi-x-circle", false)
+            ["SolicitudCancelada"] = ("Canceló una solicitud de soporte", "bi-x-circle", false),
+            ["SolicitudAtendida"] = ("Atendió una solicitud de soporte", "bi-check2-circle", false)
         };
 
         public static string Texto(string accion) => Acciones.TryGetValue(accion, out var a) ? a.Texto : accion;

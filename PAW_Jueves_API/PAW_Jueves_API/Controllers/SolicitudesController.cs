@@ -43,6 +43,7 @@ namespace PAW_Jueves_API.Controllers
 
         /// <summary>POST /api/solicitudes. 201 con la solicitud creada; 422 si no hay administradores activos.</summary>
         [HttpPost]
+        [Authorize(Roles = "Usuario")]
         public async Task<IActionResult> Crear(SolicitudRequest model, CancellationToken cancellationToken)
         {
             var idUsuario = User.ObtenerIdUsuario();
@@ -78,6 +79,39 @@ namespace PAW_Jueves_API.Controllers
 
             await _bitacora.RegistrarAsync(idUsuario, "SolicitudCancelada", $"#{id}", cancellationToken);
             return Ok(new ResponseApi { Mensaje = "Se canceló su solicitud" });
+        }
+
+        /// <summary>GET /api/solicitudes/asignadas. Las que tiene asignadas el administrador del token.</summary>
+        [HttpGet("asignadas")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> Asignadas(CancellationToken cancellationToken)
+        {
+            await using var context = Conexion();
+            var solicitudes = await context.QueryAsync<SolicitudResponse>(new CommandDefinition(
+                "sp_ConsultarSolicitudesAdmin",
+                new { IdUsuarioAdmin = User.ObtenerIdUsuario() },
+                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+
+            return Ok(solicitudes);
+        }
+
+        /// <summary>PUT /api/solicitudes/{id}/atender. Solo el administrador asignado y si sigue abierta.</summary>
+        [HttpPut("{id:int}/atender")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> Atender(int id, AtenderSolicitudRequest model, CancellationToken cancellationToken)
+        {
+            var idAdmin = User.ObtenerIdUsuario();
+            await using var context = Conexion();
+            var filas = await context.ExecuteAsync(new CommandDefinition(
+                "sp_AtenderSolicitud",
+                new { IdSolicitud = id, IdUsuarioAdmin = idAdmin, Solucion = model.Solucion.Trim() },
+                commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+
+            if (filas <= 0)
+                return UnprocessableEntity(new ResponseApi { Mensaje = "La solicitud no existe, no está asignada a usted o ya no está abierta" });
+
+            await _bitacora.RegistrarAsync(idAdmin, "SolicitudAtendida", $"#{id}", cancellationToken);
+            return Ok(new ResponseApi { Mensaje = $"Se atendió la solicitud #{id}" });
         }
 
         private async Task<SolicitudResponse?> ConsultarAsync(int id, CancellationToken cancellationToken)

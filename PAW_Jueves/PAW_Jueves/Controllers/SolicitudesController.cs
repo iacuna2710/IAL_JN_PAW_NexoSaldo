@@ -20,6 +20,7 @@ namespace PAW_Jueves.Controllers
         private string CarpetaPdfs => Path.Combine(_entorno.ContentRootPath, "App_Data", "solicitudes");
 
         /// <summary>GET /Solicitudes. Bandeja con las solicitudes del usuario.</summary>
+        [Autenticado(Rol = 1)]
         [HttpGet]
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
@@ -34,6 +35,7 @@ namespace PAW_Jueves.Controllers
         }
 
         /// <summary>GET /Solicitudes/Nueva.</summary>
+        [Autenticado(Rol = 1)]
         [HttpGet]
         public IActionResult Nueva() => View(new SolicitudFormModel());
 
@@ -41,6 +43,7 @@ namespace PAW_Jueves.Controllers
         /// POST /Solicitudes/Nueva. Valida el PDF antes de llamar a la API, para no crear una solicitud
         /// que después no tenga su archivo.
         /// </summary>
+        [Autenticado(Rol = 1)]
         [ValidateAntiForgeryToken]
         [HttpPost]
         [RequestSizeLimit(ValidadorPdf.TamannoMaximo + 1024 * 1024)]
@@ -86,6 +89,7 @@ namespace PAW_Jueves.Controllers
         }
 
         /// <summary>POST /Solicitudes/Cancelar/5.</summary>
+        [Autenticado(Rol = 1)]
         [ValidateAntiForgeryToken]
         [HttpPost]
         public async Task<IActionResult> Cancelar(int id, CancellationToken cancellationToken)
@@ -102,7 +106,70 @@ namespace PAW_Jueves.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        /// <summary>GET /Solicitudes/Pdf/5. Solo entrega el PDF si la API confirma que la solicitud es del usuario.</summary>
+        /// <summary>GET /Solicitudes/Asignadas. Bandeja del administrador: las solicitudes que le tocan atender.</summary>
+        [Autenticado(Rol = 2)]
+        [HttpGet]
+        public async Task<IActionResult> Asignadas(CancellationToken cancellationToken)
+        {
+            var respuesta = await _api.GetAsync<List<SolicitudModel>>("solicitudes/asignadas", cancellationToken);
+            if (respuesta.Estado == HttpStatusCode.Unauthorized)
+                return SesionVencida();
+
+            if (!respuesta.Exitosa)
+                ViewBag.Mensaje = "No se pudieron cargar las solicitudes asignadas. Intente de nuevo.";
+
+            return View(respuesta.Datos ?? []);
+        }
+
+        /// <summary>GET /Solicitudes/Atender/5. Detalle de la solicitud con el formulario de solución.</summary>
+        [Autenticado(Rol = 2)]
+        [HttpGet]
+        public async Task<IActionResult> Atender(int id, CancellationToken cancellationToken)
+        {
+            var respuesta = await _api.GetAsync<SolicitudModel>($"solicitudes/{id}", cancellationToken);
+            if (respuesta.Estado == HttpStatusCode.Unauthorized)
+                return SesionVencida();
+
+            if (!respuesta.Exitosa || respuesta.Datos == null)
+            {
+                TempData["Error"] = "No se encontró la solicitud";
+                return RedirectToAction(nameof(Asignadas));
+            }
+
+            return View(respuesta.Datos);
+        }
+
+        /// <summary>POST /Solicitudes/Atender/5. Marca la solicitud como Atendida con la solución escrita.</summary>
+        [Autenticado(Rol = 2)]
+        [ValidateAntiForgeryToken]
+        [HttpPost]
+        public async Task<IActionResult> Atender(int id, string? solucion, CancellationToken cancellationToken)
+        {
+            solucion = solucion?.Trim() ?? string.Empty;
+            if (solucion.Length is < 5 or > 4000)
+            {
+                TempData["Error"] = "La solución debe tener entre 5 y 4000 caracteres";
+                return RedirectToAction(nameof(Atender), new { id });
+            }
+
+            var respuesta = await _api.PutAsync<UsuarioResponse>($"solicitudes/{id}/atender", new { Solucion = solucion }, cancellationToken);
+            if (respuesta.Estado == HttpStatusCode.Unauthorized)
+                return SesionVencida();
+
+            if (!respuesta.Exitosa)
+            {
+                TempData["Error"] = respuesta.Datos?.Mensaje is { Length: > 0 } m ? m : "No se pudo atender la solicitud";
+                return RedirectToAction(nameof(Atender), new { id });
+            }
+
+            TempData["Exito"] = respuesta.Datos?.Mensaje ?? "Se atendió la solicitud";
+            return RedirectToAction(nameof(Asignadas));
+        }
+
+        /// <summary>
+        /// GET /Solicitudes/Pdf/5. Lo usan quien creó la solicitud y el administrador asignado: solo se
+        /// entrega si la API confirma que la solicitud es de alguno de ellos.
+        /// </summary>
         [HttpGet]
         public async Task<IActionResult> Pdf(int id, CancellationToken cancellationToken)
         {
