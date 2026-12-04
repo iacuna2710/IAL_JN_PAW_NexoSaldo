@@ -22,5 +22,6 @@
 
   <ItemGroup>
     <None Update="Template/RecuperarAcceso.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Template/SolicitudAtendida.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

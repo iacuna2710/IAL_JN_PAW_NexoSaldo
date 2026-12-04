@@ -91,6 +91,9 @@ public class RecuperacionTests
             if (Fallar) throw new IOException("SMTP no disponible");
             Enlace = enlace;
         }
+
+        public Task EnviarSolicitudAtendidaAsync(string correo, string nombre, int idSolicitud, string titulo, string solucion,
+            CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class StoreFalso : IRecuperacionStore

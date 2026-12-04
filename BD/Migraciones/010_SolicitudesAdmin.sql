@@ -41,10 +41,17 @@ CREATE OR ALTER PROCEDURE dbo.sp_AtenderSolicitud
     @IdSolicitud INT, @IdUsuarioAdmin INT, @Solucion NVARCHAR(4000)
 AS
 BEGIN
-    -- Sin SET NOCOUNT: la API usa las filas afectadas (0 = no existe, no es suya o ya no está abierta).
+    SET NOCOUNT ON;
     UPDATE dbo.Solicitud
     SET IdEstado = 2, FechaFinalizacion = SYSUTCDATETIME(), Solucion = @Solucion
     WHERE IdSolicitud = @IdSolicitud AND IdUsuarioAdmin = @IdUsuarioAdmin AND IdEstado = 1;
+
+    -- Sin filas = no existe, no es suya o ya no está abierta. Si se atendió, devuelve a quién avisar por correo.
+    IF @@ROWCOUNT = 0 RETURN;
+
+    SELECT U.CorreoElectronico, U.NombreCompleto, S.Titulo
+    FROM dbo.Solicitud S INNER JOIN dbo.Usuario U ON U.IdUsuario = S.IdUsuarioRegular
+    WHERE S.IdSolicitud = @IdSolicitud;
 END
 GO
 

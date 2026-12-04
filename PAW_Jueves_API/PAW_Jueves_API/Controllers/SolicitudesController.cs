@@ -16,7 +16,8 @@ namespace PAW_Jueves_API.Controllers
     [ApiController]
     [Authorize]
     [Route("api/solicitudes")]
-    public class SolicitudesController(IConfiguration _configuration, IBitacoraService _bitacora) : ControllerBase
+    public class SolicitudesController(IConfiguration _configuration, IBitacoraService _bitacora, ICorreoService _correo,
+        ILogger<SolicitudesController> _logger) : ControllerBase
     {
         private SqlConnection Conexion() => new(_configuration.GetValue<string>("Variables:ConnectionString"));
 
@@ -101,17 +102,30 @@ namespace PAW_Jueves_API.Controllers
         public async Task<IActionResult> Atender(int id, AtenderSolicitudRequest model, CancellationToken cancellationToken)
         {
             var idAdmin = User.ObtenerIdUsuario();
+            var solucion = model.Solucion.Trim();
             await using var context = Conexion();
-            var filas = await context.ExecuteAsync(new CommandDefinition(
+            var destino = await context.QueryFirstOrDefaultAsync<SolicitudAtendidaFila>(new CommandDefinition(
                 "sp_AtenderSolicitud",
-                new { IdSolicitud = id, IdUsuarioAdmin = idAdmin, Solucion = model.Solucion.Trim() },
+                new { IdSolicitud = id, IdUsuarioAdmin = idAdmin, Solucion = solucion },
                 commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
 
-            if (filas <= 0)
+            if (destino == null)
                 return UnprocessableEntity(new ResponseApi { Mensaje = "La solicitud no existe, no está asignada a usted o ya no está abierta" });
 
             await _bitacora.RegistrarAsync(idAdmin, "SolicitudAtendida", $"#{id}", cancellationToken);
-            return Ok(new ResponseApi { Mensaje = $"Se atendió la solicitud #{id}" });
+
+            // La solicitud ya quedó atendida: si el correo falla se avisa al admin, pero no se revierte nada.
+            try
+            {
+                await _correo.EnviarSolicitudAtendidaAsync(destino.CorreoElectronico, destino.NombreCompleto, id, destino.Titulo,
+                    solucion, CancellationToken.None);
+                return Ok(new ResponseApi { Mensaje = $"Se atendió la solicitud #{id} y se avisó al usuario por correo" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "No se pudo enviar el correo de la solicitud atendida {IdSolicitud}", id);
+                return Ok(new ResponseApi { Mensaje = $"Se atendió la solicitud #{id}, pero no se pudo enviar el correo al usuario" });
+            }
         }
 
         private async Task<SolicitudResponse?> ConsultarAsync(int id, CancellationToken cancellationToken)

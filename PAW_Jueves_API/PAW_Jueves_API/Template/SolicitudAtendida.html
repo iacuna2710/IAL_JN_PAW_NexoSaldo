@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>Su solicitud fue atendida - NexoSaldo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; supported-color-schemes: dark; }
+    body { margin: 0; padding: 0; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0; mso-table-rspace: 0; }
+    @media only screen and (max-width: 480px) {
+      .externo { padding: 16px 12px !important; }
+      .caja { padding-left: 22px !important; padding-right: 22px !important; }
+      .titulo { font-size: 24px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#000000;" bgcolor="#000000">
+  <!-- Texto de vista previa en la bandeja de entrada -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#000000;font-size:1px;line-height:1px;">
+    Su solicitud #{{ID}} en NexoSaldo fue atendida.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#000000" style="background-color:#000000;">
+    <tr>
+      <td class="externo" align="center" bgcolor="#000000" style="padding:40px 16px;background-color:#000000;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0D0D0D"
+               style="max-width:520px;background-color:#0D0D0D;border:1px solid #262626;border-radius:20px;">
+          <tr>
+            <td class="caja" bgcolor="#0D0D0D" style="padding:36px 36px 0 36px;background-color:#0D0D0D;border-radius:20px 20px 0 0;font-family:'Plus Jakarta Sans',Segoe UI,Helvetica,Arial,sans-serif;">
+              <!-- Marca: punto lima + nombre -->
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="14" height="14" bgcolor="#B4F105" style="width:14px;height:14px;background-color:#B4F105;border-radius:5px;font-size:0;line-height:0;">&nbsp;</td>
+                  <td style="padding-left:10px;font-size:18px;font-weight:800;color:#FFFFFF;letter-spacing:-0.01em;">NexoSaldo</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="caja" bgcolor="#0D0D0D" style="padding:32px 36px 0 36px;background-color:#0D0D0D;font-family:'Plus Jakarta Sans',Segoe UI,Helvetica,Arial,sans-serif;">
+              <h1 class="titulo" style="margin:0;font-size:28px;line-height:1.2;font-weight:800;color:#FFFFFF;letter-spacing:-0.025em;">Su solicitud fue atendida</h1>
+              <p style="margin:20px 0 0 0;font-size:16px;line-height:1.6;color:#F2F2F2;">Hola {{NOMBRE}},</p>
+              <p style="margin:8px 0 0 0;font-size:16px;line-height:1.6;color:#A3A3A3;">El equipo de soporte respondió su solicitud <strong style="color:#F2F2F2;">#{{ID}} · {{TITULO}}</strong>.</p>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="caja" bgcolor="#0D0D0D" style="padding:20px 36px 0 36px;background-color:#0D0D0D;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#141414"
+                     style="background-color:#141414;border:1px solid #262626;border-radius:14px;">
+                <tr>
+                  <td bgcolor="#141414" style="padding:16px 18px;background-color:#141414;border-radius:14px;font-family:'Plus Jakarta Sans',Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#A3A3A3;white-space:pre-line;">
+                    <strong style="color:#B4F105;">Solución</strong><br>{{SOLUCION}}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="caja" bgcolor="#0D0D0D" style="padding:28px 36px 36px 36px;background-color:#0D0D0D;border-radius:0 0 20px 20px;font-family:'Plus Jakarta Sans',Segoe UI,Helvetica,Arial,sans-serif;">
+              <p style="margin:0;font-size:14px;line-height:1.6;color:#A3A3A3;">También puede verla en NexoSaldo, en <strong style="color:#F2F2F2;">Soporte › Solicitudes</strong>. Si necesita algo más, cree una solicitud nueva.</p>
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin:24px 0 0 0;font-family:'Plus Jakarta Sans',Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.5;color:#8A8A8A;">Proyecto JN – NexoSaldo · Mensaje automático, no responda a este correo.</p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
