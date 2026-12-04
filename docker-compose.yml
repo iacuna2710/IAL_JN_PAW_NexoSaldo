@@ -83,6 +83,8 @@ services:
       - web_keys:/app/App_Data/keys
       # Fotos de perfil subidas por los usuarios
       - web_uploads:/app/wwwroot/uploads
+      # PDF de las solicitudes de soporte (fuera de wwwroot, se entregan solo a su dueño)
+      - web_solicitudes:/app/App_Data/solicitudes
     depends_on:
       - api
 
@@ -90,3 +92,4 @@ volumes:
   jn_bd_data:
   web_keys:
   web_uploads:
+  web_solicitudes:

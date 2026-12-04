@@ -1,0 +1,47 @@
+@model SolicitudFormModel
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Nueva solicitud</h1>
+    <p class="page-subtitle">Describa lo que necesita y adjunte un PDF (máximo 5 MB)</p>
+  </div>
+</div>
+
+@if (!string.IsNullOrEmpty(ViewBag.Mensaje))
+{
+  <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle"></i> @ViewBag.Mensaje</div>
+}
+
+<form asp-action="Nueva" method="post" enctype="multipart/form-data">
+  <div class="row g-4">
+    <div class="col-12 col-xl-7">
+      <div class="card p-4 border-light shadow-sm">
+        <div class="mb-3">
+          <label asp-for="Titulo" class="form-label-custom">Título</label>
+          <input asp-for="Titulo" class="form-control form-control-custom" maxlength="200" required>
+          <span asp-validation-for="Titulo" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+          <label asp-for="Descripcion" class="form-label-custom">Descripción</label>
+          <textarea asp-for="Descripcion" class="form-control form-control-custom" rows="6" maxlength="4000" required></textarea>
+          <span asp-validation-for="Descripcion" class="text-danger small"></span>
+        </div>
+        <div class="d-flex gap-2 justify-content-end">
+          <a asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Enviar solicitud</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+      <div class="card p-4 border-light shadow-sm h-100">
+        <label for="archivo" class="form-label-custom">PDF adjunto</label>
+        <input id="archivo" name="archivo" type="file" accept="application/pdf,.pdf" class="form-control form-control-custom" required>
+        @Html.ValidationMessage("Archivo", null, new { @class = "text-danger small d-block mt-1" })
+        <embed id="vista-pdf" type="application/pdf" class="w-100 mt-3 rounded border d-none" style="height: 360px">
+      </div>
+    </div>
+  </div>
+</form>
+
+<script src="~/js/solicitudes.js" asp-append-version="true"></script>

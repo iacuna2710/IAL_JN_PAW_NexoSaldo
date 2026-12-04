@@ -19,7 +19,9 @@ namespace PAW_Jueves.Services
             ["Desbloqueo"] = ("Desbloqueó la pantalla", "bi-unlock", false),
             ["DesbloqueoFallido"] = ("Intento fallido de desbloqueo", "bi-exclamation-triangle", true),
             ["MovimientoCreado"] = ("Registró un movimiento", "bi-plus-circle", false),
-            ["MovimientoEliminado"] = ("Eliminó un movimiento", "bi-trash", false)
+            ["MovimientoEliminado"] = ("Eliminó un movimiento", "bi-trash", false),
+            ["SolicitudCreada"] = ("Creó una solicitud de soporte", "bi-mailbox", false),
+            ["SolicitudCancelada"] = ("Canceló una solicitud de soporte", "bi-x-circle", false)
         };
 
         public static string Texto(string accion) => Acciones.TryGetValue(accion, out var a) ? a.Texto : accion;

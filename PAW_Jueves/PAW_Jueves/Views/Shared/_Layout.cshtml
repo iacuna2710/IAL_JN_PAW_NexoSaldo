@@ -66,6 +66,22 @@
           </li>
         </ul>
       </div>
+
+      @* Soporte: solo los usuarios regulares (rol 1) crean solicitudes; las atienden los administradores *@
+      @if (Context.Session.GetInt32(ClavesSesion.IdRol) == 1)
+      {
+        <div class="sidebar-menu-section">
+          <div class="sidebar-menu-title">Soporte</div>
+          <ul class="sidebar-menu-list">
+            <li class="sidebar-menu-item">
+              <a asp-controller="Solicitudes" asp-action="Index" class="sidebar-menu-link" id="menu-solicitudes" title="Solicitudes">
+                <i class="bi bi-mailbox"></i>
+                <span>Solicitudes</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      }
     </div>
   </div>
 
