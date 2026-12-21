@@ -78,6 +78,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       Variables__ApiBaseUrl: "http://api:8080/api/"
+      # El chat lo abre el navegador, así que usa el puerto publicado de la API y no http://api
+      Variables__UrlHubChat: "http://localhost:5135/hubs/chat"
     volumes:
       # Llaves de Data Protection (antiforgery y sesion); sin esto se pierden al recrear el contenedor
       - web_keys:/app/App_Data/keys

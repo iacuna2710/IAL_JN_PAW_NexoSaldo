@@ -12,6 +12,18 @@ namespace PAW_Jueves_API.Services
     {
         private readonly JwtOptions _jwt = opciones.Value;
 
+        public static string AudienciaChat(string audiencia) => audiencia + ".chat";
+
+        public string GenerarTicketChat(int idUsuario) => new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = _jwt.Emisor,
+            Audience = AudienciaChat(_jwt.Audiencia),
+            Expires = DateTime.UtcNow.AddMinutes(2),
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwt.Clave)), SecurityAlgorithms.HmacSha256),
+            Subject = new ClaimsIdentity([new Claim(JwtRegisteredClaimNames.Sub, idUsuario.ToString())])
+        });
+
         public string Generar(int idUsuario, string nombreCompleto, string nombreRol = "Usuario")
         {
             var credenciales = new SigningCredentials(

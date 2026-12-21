@@ -9,5 +9,8 @@ namespace PAW_Jueves.Models
         public ResumenMensualModel Resumen { get; set; } = new();
         public List<TendenciaMesModel> Tendencia { get; set; } = [];
         public List<ActividadModel> Actividad { get; set; } = [];
+
+        /// <summary>Solicitudes de soporte abiertas (propias o asignadas, según el rol).</summary>
+        public List<SolicitudModel> Solicitudes { get; set; } = [];
     }
 }

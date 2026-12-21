@@ -196,7 +196,9 @@ namespace PAW_Jueves.Controllers
             var resumenTarea = _api.GetAsync<ResumenMensualModel>($"reportes/resumen-mensual?anno={anno}&mes={mes}", cancellationToken);
             var tendenciaTarea = _api.GetAsync<List<TendenciaMesModel>>($"reportes/tendencia?anno={anno}&mes={mes}&meses=6", cancellationToken);
             var actividadTarea = _api.GetAsync<List<ActividadModel>>("Usuario/Actividad?top=5", cancellationToken);
-            await Task.WhenAll(resumenTarea, tendenciaTarea, actividadTarea);
+            var rutaSolicitudes = HttpContext.Session.GetInt32(ClavesSesion.IdRol) == 2 ? "solicitudes/asignadas" : "solicitudes";
+            var solicitudesTarea = _api.GetAsync<List<SolicitudModel>>(rutaSolicitudes, cancellationToken);
+            await Task.WhenAll(resumenTarea, tendenciaTarea, actividadTarea, solicitudesTarea);
 
             if (resumenTarea.Result.Estado == HttpStatusCode.Unauthorized)
             {
@@ -211,7 +213,8 @@ namespace PAW_Jueves.Controllers
                 Moneda = HttpContext.Session.GetString(ClavesSesion.Moneda) ?? "CRC",
                 Resumen = resumenTarea.Result.Datos ?? new ResumenMensualModel { Anno = anno, Mes = mes },
                 Tendencia = tendenciaTarea.Result.Datos ?? [],
-                Actividad = actividadTarea.Result.Datos ?? []
+                Actividad = actividadTarea.Result.Datos ?? [],
+                Solicitudes = solicitudesTarea.Result.Datos?.Where(s => s.EstaAbierta).ToList() ?? []
             });
         }
 

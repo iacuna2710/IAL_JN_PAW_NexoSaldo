@@ -9,6 +9,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using PAW_Jueves_API.Hubs;
 using PAW_Jueves_API.Models;
 using PAW_Jueves_API.Options;
 using PAW_Jueves_API.Services;
@@ -88,6 +89,40 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 
+// ---------- Chat en tiempo real (SignalR) ----------
+// El navegador se conecta directo al hub con un ticket corto. En WebSockets no hay headers, así que
+// llega como ?access_token= y solo se lee en la ruta del hub. La API normal no acepta ese ticket.
+builder.Services.AddSignalR();
+builder.Services.AddAuthentication().AddJwtBearer(ChatHub.Esquema, opciones =>
+{
+    opciones.MapInboundClaims = false;
+    opciones.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = jwt.Emisor,
+        ValidateAudience = true,
+        ValidAudience = TokenService.AudienciaChat(jwt.Audiencia),
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Clave)),
+        ValidateLifetime = true,
+        ClockSkew = TimeSpan.FromSeconds(30)
+    };
+    opciones.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = contexto =>
+        {
+            if (contexto.Request.Path.StartsWithSegments(ChatHub.Ruta) && contexto.Request.Query["access_token"].ToString() is { Length: > 0 } ticket)
+                contexto.Token = ticket;
+            return Task.CompletedTask;
+        }
+    };
+});
+// Solo el hub acepta llamadas desde otro origen, y solo desde las direcciones de la WEB.
+builder.Services.AddCors(opciones => opciones.AddPolicy("chat", politica => politica
+    .WithOrigins((builder.Configuration["Cors:Origenes"] ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+    .AllowAnyHeader()
+    .WithMethods("GET", "POST")));
+
 // ---------- Límite de intentos (contra fuerza bruta) ----------
 // Política "credenciales": máximo 20 peticiones por minuto por IP a Login y Register.
 // La WEB tiene su propio límite más estricto por navegador (5 por minuto); este es un
@@ -141,6 +176,9 @@ if (app.Environment.IsDevelopment())
 // Si alguien llama por http://, se le responde con una redirección a https://
 app.UseHttpsRedirection();
 
+// Permite que la página del chat (otro puerto) llame al hub
+app.UseCors();
+
 // Lee el token del header Authorization y llena User con sus claims (IdUsuario, nombre)
 app.UseAuthentication();
 
@@ -153,6 +191,7 @@ app.UseRateLimiter();
 
 // Conecta cada URL con el método del controlador que tiene ese [Route]
 app.MapControllers();
+app.MapHub<ChatHub>(ChatHub.Ruta).RequireCors("chat");
 
 // Arranca el servidor y queda escuchando peticiones (https://localhost:7122 en el perfil https)
 app.Run();

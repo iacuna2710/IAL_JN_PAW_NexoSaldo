@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuracion
 <!DOCTYPE html>
 <html lang="en">
 
@@ -67,6 +68,9 @@
         </ul>
       </div>
 
+      @{
+        var rolSoporte = Context.Session.GetInt32(ClavesSesion.IdRol);
+      }
       @* Soporte: solo los usuarios regulares (rol 1) crean solicitudes; las atienden los administradores *@
       @if (Context.Session.GetInt32(ClavesSesion.IdRol) == 1)
       {
@@ -77,6 +81,13 @@
               <a asp-controller="Solicitudes" asp-action="Index" class="sidebar-menu-link" id="menu-solicitudes" title="Solicitudes">
                 <i class="bi bi-mailbox"></i>
                 <span>Solicitudes</span>
+              </a>
+            </li>
+            <li class="sidebar-menu-item">
+              <a asp-controller="Chat" asp-action="Index" class="sidebar-menu-link" title="Chat">
+                <i class="bi bi-chat-dots"></i>
+                <span>Chat</span>
+                <span class="badge bg-danger ms-auto d-none" data-chat-contador></span>
               </a>
             </li>
           </ul>
@@ -91,6 +102,13 @@
               <a asp-controller="Solicitudes" asp-action="Asignadas" class="sidebar-menu-link" id="menu-asignadas" title="Solicitudes asignadas">
                 <i class="bi bi-inbox"></i>
                 <span>Solicitudes asignadas</span>
+              </a>
+            </li>
+            <li class="sidebar-menu-item">
+              <a asp-controller="Chat" asp-action="Index" class="sidebar-menu-link" title="Chat">
+                <i class="bi bi-chat-dots"></i>
+                <span>Chat</span>
+                <span class="badge bg-danger ms-auto d-none" data-chat-contador></span>
               </a>
             </li>
           </ul>
@@ -198,6 +216,12 @@
   <script src="~/js/theme.js" asp-append-version="true"></script>
   <script src="~/js/dashboard.js" asp-append-version="true"></script>
   <script src="~/js/bloqueo.js" asp-append-version="true"></script>
+  @if (rolSoporte is 1 or 2)
+  {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
+    <script src="~/js/chat.js" asp-append-version="true"
+            data-url-hub="@Configuracion["Variables:UrlHubChat"]" data-url-ticket="@Url.Action("Ticket", "Chat")"></script>
+  }
 </body>
 
 </html>
