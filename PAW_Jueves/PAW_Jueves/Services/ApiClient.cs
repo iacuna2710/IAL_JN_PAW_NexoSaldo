@@ -13,7 +13,7 @@ namespace PAW_Jueves.Services
     ///  - Es asíncrono (await), así no bloquea hilos del servidor mientras espera a la API.
     /// Se registra con AddHttpClient&lt;ApiClient&gt;, que administra las conexiones correctamente.
     /// </summary>
-    public sealed class ApiClient(HttpClient _http, IHttpContextAccessor _accesor)
+    public sealed class ApiClient(HttpClient _http, IHttpContextAccessor _accesor, ILogger<ApiClient> _logger)
     {
         /// <summary>POST con cuerpo JSON. Ejemplo: PostAsync&lt;UsuarioResponse&gt;("Home/Login", model).</summary>
         public Task<RespuestaApi<T>> PostAsync<T>(string ruta, object cuerpo, CancellationToken cancellationToken = default)
@@ -57,6 +57,13 @@ namespace PAW_Jueves.Services
                 // Si la API está apagada, SendAsync lanza HttpRequestException y el usuario termina
                 // en ErrorController, que muestra "No se pudo conectar con el servidor (API)".
                 using var respuesta = await _http.SendAsync(peticion, cancellationToken);
+
+                // El mismo id está en el log de la API: permite seguir el error de un lado al otro
+                if ((int)respuesta.StatusCode >= 500)
+                    _logger.LogError("La API respondió {Estado} en {Metodo} {Ruta} (correlación {Correlacion})", (int)respuesta.StatusCode,
+                        peticion.Method, peticion.RequestUri?.AbsolutePath,
+                        respuesta.Headers.TryGetValues("X-Correlation-Id", out var ids) ? ids.First() : "sin id");
+
                 return new RespuestaApi<T>(respuesta.StatusCode, await LeerAsync<T>(respuesta, cancellationToken));
             }
         }

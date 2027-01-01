@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using PAW_Jueves_API.Options;
@@ -9,13 +10,13 @@ namespace PAW_Jueves_API.Tests
     /// <summary>Moderación del chat y ticket corto para el hub.</summary>
     public class ChatTests
     {
-        private sealed class Gemini(string? respuesta, bool habilitado = true) : IGeminiService
+        private sealed class Gemini(string? respuesta, bool habilitado = true, ErrorGemini error = ErrorGemini.Ninguno) : IGeminiService
         {
             public bool Habilitado => habilitado;
             public string Modelo => "prueba";
 
             public Task<ResultadoIA> GenerarAsync(string instruccionSistema, IReadOnlyList<MensajeIA> mensajes, CancellationToken cancellationToken = default) =>
-                Task.FromResult(new ResultadoIA(respuesta, respuesta == null ? ErrorGemini.Error : ErrorGemini.Ninguno));
+                Task.FromResult(new ResultadoIA(respuesta, error));
         }
 
         [Theory]
@@ -24,13 +25,20 @@ namespace PAW_Jueves_API.Tests
         [InlineData("INAPROPIADO", false)]
         [InlineData("DEPORTES", false)]
         [InlineData("no sé", false)]
-        [InlineData(null, false)]
         public async Task Moderador_SoloDejaPasarOk(string? respuesta, bool pasa) =>
-            Assert.Equal(pasa, await ModeradorChat.RevisarAsync(new Gemini(respuesta), "hola") == null);
+            Assert.Equal(pasa, await ModeradorChat.RevisarAsync(new Gemini(respuesta), "hola", NullLogger.Instance) == null);
+
+        [Theory]
+        [InlineData(ErrorGemini.LimiteCuota, true)]
+        [InlineData(ErrorGemini.ClaveInvalida, true)]
+        [InlineData(ErrorGemini.Error, true)]
+        [InlineData(ErrorGemini.SinRespuesta, false)] // Gemini censuró el contenido
+        public async Task Moderador_SiGeminiFalla_ElChatSigue(ErrorGemini error, bool pasa) =>
+            Assert.Equal(pasa, await ModeradorChat.RevisarAsync(new Gemini(null, error: error), "hola", NullLogger.Instance) == null);
 
         [Fact]
         public async Task Moderador_SinClave_NoBloquea() =>
-            Assert.Null(await ModeradorChat.RevisarAsync(new Gemini(null, habilitado: false), "hola"));
+            Assert.Null(await ModeradorChat.RevisarAsync(new Gemini(null, habilitado: false), "hola", NullLogger.Instance));
 
         [Fact]
         public async Task TicketChat_NoSirveParaLaApi_SoloParaElHub()

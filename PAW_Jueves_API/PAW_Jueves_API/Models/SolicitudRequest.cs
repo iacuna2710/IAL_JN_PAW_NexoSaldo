@@ -10,5 +10,8 @@ namespace PAW_Jueves_API.Models
 
         [Required, StringLength(4000, MinimumLength = 5)]
         public string Descripcion { get; set; } = string.Empty;
+
+        /// <summary>Identifica el intento de envío: repetirla no crea otro registro (migración 012).</summary>
+        public Guid? Clave { get; set; }
     }
 }

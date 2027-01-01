@@ -2,7 +2,8 @@ namespace PAW_Jueves_API.Services
 {
     /// <summary>
     /// Revisa con Gemini un mensaje del chat antes de guardarlo (sin insultos ni temas de deportes).
-    /// Sin clave de Gemini no se modera; con clave, si Gemini falla el mensaje NO pasa.
+    /// Sin clave de Gemini no se modera. Si Gemini está caído o sin cuota, el mensaje pasa sin moderar (el
+    /// soporte no puede depender de la IA) y queda una advertencia en el log.
     /// </summary>
     public static class ModeradorChat
     {
@@ -13,12 +14,19 @@ namespace PAW_Jueves_API.Services
             "DEPORTES si trata sobre deportes (equipos, partidos, resultados, apuestas); OK en cualquier otro caso.";
 
         /// <returns>null si el mensaje puede enviarse; si no, el motivo para mostrarle al usuario.</returns>
-        public static async Task<string?> RevisarAsync(IGeminiService gemini, string mensaje, CancellationToken cancellationToken = default)
+        public static async Task<string?> RevisarAsync(IGeminiService gemini, string mensaje, ILogger logger, CancellationToken cancellationToken = default)
         {
             if (!gemini.Habilitado)
                 return null;
 
             var resultado = await gemini.GenerarAsync(Instruccion, [new MensajeIA("user", mensaje)], cancellationToken);
+
+            // SinRespuesta no entra aquí: Gemini contesta vacío cuando censura el contenido, así que se bloquea.
+            if (resultado.Error is ErrorGemini.LimiteCuota or ErrorGemini.ClaveInvalida or ErrorGemini.Error)
+            {
+                logger.LogWarning("Mensaje del chat enviado sin moderar: Gemini no disponible ({Error})", resultado.Error);
+                return null;
+            }
 
             return resultado.Texto?.Trim().TrimEnd('.').ToUpperInvariant() switch
             {

@@ -12,5 +12,8 @@ namespace PAW_Jueves.Models
         [Required(ErrorMessage = "La descripción es obligatoria")]
         [StringLength(4000, MinimumLength = 5, ErrorMessage = "La descripción debe tener entre 5 y 4000 caracteres")]
         public string Descripcion { get; set; } = string.Empty;
+
+        /// <summary>Clave del intento: si el formulario se envía dos veces, la API no duplica el registro.</summary>
+        public Guid Clave { get; set; } = Guid.NewGuid();
     }
 }

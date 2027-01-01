@@ -13,7 +13,7 @@ namespace PAW_Jueves_API.Hubs
     /// ticket corto del chat (esquema "Chat"), nunca el token de sesión.
     /// </summary>
     [Authorize(AuthenticationSchemes = Esquema)]
-    public class ChatHub(IConfiguration _configuration, IGeminiService _gemini) : Hub
+    public class ChatHub(IConfiguration _configuration, IGeminiService _gemini, ILogger<ChatHub> _logger) : Hub
     {
         public const string Esquema = "Chat";
         public const string Ruta = "/hubs/chat";
@@ -50,7 +50,7 @@ namespace PAW_Jueves_API.Hubs
                 throw new HubException("Espere un momento antes de enviar otro mensaje.");
             Context.Items["ultimo"] = DateTime.UtcNow;
 
-            if (await ModeradorChat.RevisarAsync(_gemini, mensaje, Context.ConnectionAborted) is string motivo)
+            if (await ModeradorChat.RevisarAsync(_gemini, mensaje, _logger, Context.ConnectionAborted) is string motivo)
                 throw new HubException(motivo);
 
             await using var context = Conexion();

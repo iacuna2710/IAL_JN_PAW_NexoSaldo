@@ -56,7 +56,7 @@ namespace PAW_Jueves.Controllers
                 return View(model);
 
             var respuesta = await _api.PostAsync<SolicitudModel>("solicitudes",
-                new { model.Titulo, model.Descripcion }, cancellationToken);
+                new { model.Titulo, model.Descripcion, model.Clave }, cancellationToken);
 
             if (respuesta.Estado == HttpStatusCode.Unauthorized)
                 return SesionVencida();
@@ -69,19 +69,21 @@ namespace PAW_Jueves.Controllers
 
             var id = respuesta.Datos.IdSolicitud;
             var ruta = Path.Combine(CarpetaPdfs, $"{id}.pdf");
+            var temporal = Path.Combine(CarpetaPdfs, $"{id}.{Guid.NewGuid():N}.tmp"); // un doble envío no pisa ni borra el PDF del otro
             try
             {
                 Directory.CreateDirectory(CarpetaPdfs);
-                await using (var destino = new FileStream(ruta, FileMode.Create))
+                await using (var destino = new FileStream(temporal, FileMode.CreateNew))
                     // Sin cancellationToken: la solicitud ya existe, así que el PDF debe terminar de guardarse.
                     await archivo!.CopyToAsync(destino, CancellationToken.None);
+                System.IO.File.Move(temporal, ruta, overwrite: true);
                 TempData["Exito"] = $"Se registró la solicitud #{id}. La atenderá {respuesta.Datos.NombreAdmin}.";
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // La solicitud ya existe en la BD; se avisa en vez de fallar, y no se deja un PDF a medias.
                 _logger.LogError(ex, "No se pudo guardar el PDF de la solicitud {IdSolicitud}", id);
-                try { System.IO.File.Delete(ruta); } catch (IOException) { }
+                try { System.IO.File.Delete(temporal); } catch (IOException) { }
                 TempData["Advertencia"] = $"Se registró la solicitud #{id}, pero no se pudo guardar el PDF.";
             }
 

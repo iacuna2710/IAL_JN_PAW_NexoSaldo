@@ -35,6 +35,10 @@ namespace PAW_Jueves.Tests
             Assert.Equal("Solo se permiten archivos PDF", await ValidadorPdf.ValidarAsync(Archivo("doc.docx", Pdf)));
 
         [Fact]
+        public async Task ExactamenteElMaximo_EsValido() =>
+            Assert.Null(await ValidadorPdf.ValidarAsync(Archivo("justo.pdf", Pdf, ValidadorPdf.TamannoMaximo)));
+
+        [Fact]
         public async Task MuyGrande_SeRechaza() =>
             Assert.Equal("El PDF no puede pesar más de 5 MB",
                 await ValidadorPdf.ValidarAsync(Archivo("grande.pdf", Pdf, ValidadorPdf.TamannoMaximo + 1)));

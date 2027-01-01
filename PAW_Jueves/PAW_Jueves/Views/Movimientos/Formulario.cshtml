@@ -23,6 +23,7 @@
   <div class="col-12 col-lg-7">
     <div class="card p-4 border-light shadow-sm">
       <form asp-action="@accion" asp-route-id="@(Model.EsEdicion ? f.IdMovimiento : null)" method="post">
+        <input type="hidden" name="Formulario.Clave" value="@f.Clave">
         <div class="mb-3">
           <span class="form-label-custom d-block">Tipo</span>
           <div class="btn-group" role="group">

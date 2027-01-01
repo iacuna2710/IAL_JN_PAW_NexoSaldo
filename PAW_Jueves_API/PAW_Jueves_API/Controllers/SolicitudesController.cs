@@ -42,22 +42,25 @@ namespace PAW_Jueves_API.Controllers
             return solicitud == null ? NotFound(new ResponseApi { Mensaje = "No se encontró la solicitud" }) : Ok(solicitud);
         }
 
-        /// <summary>POST /api/solicitudes. 201 con la solicitud creada; 422 si no hay administradores activos.</summary>
+        /// <summary>POST /api/solicitudes. 201 con la solicitud; 409 si la Clave ya se usó con otros datos; 422 sin administradores activos.</summary>
         [HttpPost]
         [Authorize(Roles = "Usuario")]
         public async Task<IActionResult> Crear(SolicitudRequest model, CancellationToken cancellationToken)
         {
             var idUsuario = User.ObtenerIdUsuario();
             await using var context = Conexion();
-            var id = await context.QuerySingleAsync<int>(new CommandDefinition(
+            var (id, repetida) = await context.QuerySingleAsync<(int, bool)>(new CommandDefinition(
                 "sp_RegistrarSolicitud",
-                new { Titulo = model.Titulo.Trim(), Descripcion = model.Descripcion.Trim(), IdUsuarioRegular = idUsuario },
+                new { Titulo = model.Titulo.Trim(), Descripcion = model.Descripcion.Trim(), IdUsuarioRegular = idUsuario, model.Clave },
                 commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
 
-            if (id <= 0)
+            if (id < 0)
+                return Conflict(new ResponseApi { Mensaje = "Este formulario ya se envió con otros datos. Revise sus solicitudes y abra una nueva." });
+            if (id == 0)
                 return UnprocessableEntity(new ResponseApi { Mensaje = "En este momento no hay administradores para atender su solicitud" });
 
-            await _bitacora.RegistrarAsync(idUsuario, "SolicitudCreada", $"#{id} {model.Titulo.Trim()}", cancellationToken);
+            if (!repetida)
+                await _bitacora.RegistrarAsync(idUsuario, "SolicitudCreada", $"#{id} {model.Titulo.Trim()}", cancellationToken);
 
             var solicitud = await ConsultarAsync(id, cancellationToken);
             solicitud!.Mensaje = "Se registró su solicitud";

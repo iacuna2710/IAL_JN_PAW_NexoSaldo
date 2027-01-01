@@ -42,6 +42,8 @@ builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IBitacoraService, BitacoraService>();
 builder.Services.AddScoped<IReportesService, ReportesService>();
+// Salud: /health/live = el proceso responde; /health/ready = además llega a SQL
+builder.Services.AddHealthChecks().AddCheck<SaludSql>("sql", timeout: TimeSpan.FromSeconds(5));
 
 // ---------- Gemini (asistente con IA) ----------
 // La clave NO va en appsettings: user-secrets en desarrollo o la variable de entorno Gemini__ApiKey.
@@ -191,6 +193,9 @@ app.UseRateLimiter();
 
 // Conecta cada URL con el método del controlador que tiene ese [Route]
 app.MapControllers();
+// Responden solo "Healthy" o "Unhealthy"; el motivo queda en el log
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+app.MapHealthChecks("/health/ready");
 app.MapHub<ChatHub>(ChatHub.Ruta).RequireCors("chat");
 
 // Arranca el servidor y queda escuchando peticiones (https://localhost:7122 en el perfil https)

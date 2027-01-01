@@ -11,19 +11,19 @@ namespace PAW_Jueves_API.Models
     public class RegisterRequestModel
     {
         /// <summary>Correo del usuario nuevo. No puede estar repetido en la tabla Usuario.</summary>
-        [Required]
+        [Required, EmailAddress, StringLength(100)]
         public string CorreoElectronico { get; set; } = string.Empty;
 
-        /// <summary>Contraseña del usuario nuevo. Se guarda tal cual en la columna Contrasenna.</summary>
-        [Required]
+        /// <summary>Contraseña del usuario nuevo. Se guarda su hash BCrypt.</summary>
+        [Required, StringLength(100, MinimumLength = 8)]
         public string Contrasenna { get; set; } = string.Empty;
 
         /// <summary>Número de identificación (cédula). No puede estar repetido en la tabla Usuario.</summary>
-        [Required]
+        [Required, StringLength(20)]
         public string Identificacion { get; set; } = string.Empty;
 
         /// <summary>Nombre completo del usuario nuevo.</summary>
-        [Required]
+        [Required, StringLength(250)]
         public string NombreCompleto { get; set; } = string.Empty;
     }
 }

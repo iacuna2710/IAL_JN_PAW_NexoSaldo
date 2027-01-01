@@ -121,7 +121,7 @@ namespace PAW_Jueves.Controllers
         }
 
         private static object CuerpoApi(MovimientoFormModel model) =>
-            new { model.IdCategoria, model.Tipo, model.Monto, model.Fecha, model.Descripcion };
+            new { model.IdCategoria, model.Tipo, model.Monto, model.Fecha, model.Descripcion, model.Clave };
 
         /// <summary>
         /// Después de crear o editar: si la API rechazó el movimiento (422), vuelve al formulario con

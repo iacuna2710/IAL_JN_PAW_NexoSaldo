@@ -15,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Activa el patrón MVC: controladores (HomeController, ErrorController) + vistas Razor (.cshtml)
 builder.Services.AddControllersWithViews();
+builder.Services.AddHealthChecks();
 // ApiClient: cliente para llamar a la API. Su dirección base es Variables:ApiBaseUrl
 // (por ejemplo https://localhost:7122/api/), así los controladores solo escriben "Home/Login".
 // Necesita IHttpContextAccessor para leer el token de la sesión y mandarlo a la API.
@@ -131,6 +132,9 @@ app.UseAuthorization();
 
 // Sirve los archivos estáticos de wwwroot (css, js, imágenes, lib)
 app.MapStaticAssets();
+
+// Salud del proceso. No consulta la API: si la API cae, reiniciar la WEB no arregla nada.
+app.MapHealthChecks("/health/live");
 
 // Ruta por defecto: /{controlador}/{acción}/{id opcional}
 //  - "/"                          → Home/Login (valores por defecto)

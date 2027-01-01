@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -45,7 +46,7 @@ public class HomeRecuperacionTests
         Assert.Equal("Contraseña actualizada", controller.TempData["Mensaje"]);
     }
 
-    private static HomeController Crear(HttpContext http, HttpClient cliente) => new(new ApiClient(cliente, new HttpContextAccessor { HttpContext = http }))
+    private static HomeController Crear(HttpContext http, HttpClient cliente) => new(new ApiClient(cliente, new HttpContextAccessor { HttpContext = http }, NullLogger<ApiClient>.Instance))
     {
         ControllerContext = new ControllerContext { HttpContext = http },
         TempData = new TempDataDictionary(http, new TempDataPrueba())
