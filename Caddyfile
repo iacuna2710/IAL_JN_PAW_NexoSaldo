@@ -1,0 +1,17 @@
+# Única entrada pública de docker-compose: pone HTTPS delante de la WEB y del hub del chat.
+{
+	auto_https disable_redirects
+	admin off
+}
+
+# Lo que llegue por HTTP se manda a HTTPS
+:80 {
+	redir https://{$SITIO}{$PUERTO_PUBLICO}{uri} 308
+}
+
+https://{$SITIO} {
+	tls {$SITIO_TLS}
+	# De la API solo se publica el chat (lo abre el navegador); el resto lo llama la WEB por la red interna
+	reverse_proxy /hubs/* api:8080
+	reverse_proxy web:8080
+}

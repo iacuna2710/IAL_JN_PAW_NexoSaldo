@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -318,6 +319,13 @@ public class ApiIntegrationTests(ApiSqlFixture api)
 
 public class SaludTests
 {
+    [Fact]
+    public void SinClaveJwt_LaApiNoArranca()
+    {
+        using var fabrica = ApiSqlFixture.Crear("Server=x").WithWebHostBuilder(b => b.UseSetting("Jwt:Clave", ""));
+        Assert.ThrowsAny<Exception>(() => fabrica.CreateClient());
+    }
+
     [Fact]
     public async Task SinSql_ElProcesoVivePeroNoEstaListo_YNoDaDetalles()
     {

@@ -45,7 +45,12 @@ builder.Services.AddSession(opciones =>
 
 // Las llamadas con fetch (chat del asistente, resumen IA) mandan JSON, no un formulario: el token
 // antiforgery viaja en este header en lugar de un campo oculto.
-builder.Services.AddAntiforgery(opciones => opciones.HeaderName = "RequestVerificationToken");
+builder.Services.AddAntiforgery(opciones =>
+{
+    opciones.HeaderName = "RequestVerificationToken";
+    // Por defecto esta cookie no lleva Secure ni siquiera con HTTPS
+    opciones.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 
 // Límite de intentos: máximo 5 POST por minuto por IP a Login y Register ([EnableRateLimiting("login")]).
 // Si se supera, vuelve al Login con el aviso "Demasiados intentos".

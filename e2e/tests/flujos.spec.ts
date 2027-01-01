@@ -43,3 +43,14 @@ test('enlace de recuperación inválido no rompe la página', async ({ page }) =
   await page.goto('/Home/ChangePassword/token-invalido');
   await expect(page.locator('body')).not.toContainText('Ha ocurrido un problema');
 });
+
+test('HTTP redirige a HTTPS y las cookies solo viajan cifradas', async ({ page, request }) => {
+  const r = await request.get('http://localhost:5051/Home/Login?a=1', { maxRedirects: 0 });
+  expect(r.status()).toBe(308);
+  expect(r.headers().location).toBe('https://localhost:7280/Home/Login?a=1');
+
+  await page.goto('/Home/Login');
+  const cookies = await page.context().cookies();
+  expect(cookies.length).toBeGreaterThan(0);
+  expect(cookies.filter(c => !c.secure)).toEqual([]);
+});

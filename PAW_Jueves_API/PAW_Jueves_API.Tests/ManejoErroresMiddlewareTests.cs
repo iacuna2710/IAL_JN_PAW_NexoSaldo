@@ -104,16 +104,9 @@ public class ManejoErroresMiddlewareTests
     [Fact]
     public async Task Pipeline_BdCaida_Devuelve503JsonConCorrelacion()
     {
-        await using var fabrica = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
-        {
-            b.UseEnvironment("Development");
-            b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Jwt:Clave"] = "clave-solo-para-pruebas-de-integracion-123456",
-                // Puerto 1 cerrado: la conexión falla rápido con SqlException.
-                ["Variables:ConnectionString"] = "Server=127.0.0.1,1;Database=JN_BD;User Id=x;Password=x;Connect Timeout=2;TrustServerCertificate=True;"
-            }));
-        });
+        // Puerto 1 cerrado: la conexión falla rápido con SqlException.
+        await using var fabrica = ApiSqlFixture.Crear(
+            "Server=127.0.0.1,1;Database=JN_BD;User Id=x;Password=x;Connect Timeout=2;TrustServerCertificate=True;");
         var cliente = fabrica.CreateClient();
 
         var respuesta = await cliente.PostAsJsonAsync("/api/Home/Login",

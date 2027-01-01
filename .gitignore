@@ -371,5 +371,8 @@ FodyWeavers.xsd
 # Variables locales de docker-compose (clave de Gemini, contraseña de la BD). Nunca se versionan.
 .env
 
+# Certificado local de docker-compose (incluye la clave privada)
+/certs/
+
 # PDF de las solicitudes de soporte (datos de usuarios, no código)
 **/App_Data/solicitudes/

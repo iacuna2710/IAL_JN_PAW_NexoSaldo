@@ -6,7 +6,7 @@ namespace PAW_Jueves_API.Options
     /// Configuración del token JWT que entrega la API al iniciar sesión. Se llena con la sección
     /// "Jwt" de appsettings (Options pattern), en vez de leer cada valor con GetValue por todo el código.
     ///
-    /// La Clave NUNCA va en appsettings.json: en desarrollo está en appsettings.Development.json y
+    /// La Clave NUNCA va en appsettings.json ni en el repositorio: en desarrollo va en user-secrets y
     /// en cualquier otro ambiente se pasa por variable de entorno (Jwt__Clave). Si falta, la API
     /// no arranca (ValidateOnStart en Program.cs).
     /// </summary>

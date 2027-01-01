@@ -2,6 +2,8 @@
 # las pruebas nunca envían correos ni gastan cuota de Gemini.
 services:
   api:
+    ports:
+      - "127.0.0.1:5135:8080" # para crear las cuentas de prueba
     environment:
       Gemini__ApiKey: ""
       Correo__Cuenta: ""

@@ -11,7 +11,8 @@ export default defineConfig({
   // Edge viene con Windows y App Control lo permite (el Chromium de Playwright queda bloqueado).
   // En otro equipo: E2E_CHANNEL=chrome, o CHROMIUM_PATH=<ruta a un chrome.exe>.
   use: {
-    baseURL: 'http://localhost:5051',
+    baseURL: 'https://localhost:7280',
+    ignoreHTTPSErrors: true, // el stack de pruebas usa un certificado propio
     headless: true,
     trace: 'retain-on-failure',
     channel: process.env.CHROMIUM_PATH ? undefined : (process.env.E2E_CHANNEL ?? 'msedge'),

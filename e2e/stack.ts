@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { createConnection } from 'node:net';
 import { join } from 'node:path';
 
@@ -15,13 +16,17 @@ const ocupado = (port: number) => new Promise<boolean>(listo => {
 
 /** Levanta todo, crea las cuentas ficticias y devuelve la función que lo borra. */
 export default async function preparar() {
+  // Mandan sobre lo que haya en .env
+  process.env.JWT_CLAVE ||= randomBytes(64).toString('base64');
+  process.env.SITIO_TLS = 'internal';
+
   const borrar = () => compose('down', '-v');
   if (process.env.E2E_CONSERVAR !== 'usar') {
-    for (const puerto of [5051, 5135, 14330])
+    for (const puerto of [5051, 7280, 5135, 14330])
       if (await ocupado(puerto))
         throw new Error(`El puerto ${puerto} está en uso. Apague su NexoSaldo (docker compose stop) antes de correr los e2e.`);
     try {
-      compose('up', '-d', '--build', '--wait', 'web');
+      compose('up', '-d', '--build', '--wait', 'proxy');
     } catch (error) {
       compose('logs', '--tail', '60');
       borrar();

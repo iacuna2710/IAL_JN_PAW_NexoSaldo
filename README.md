@@ -56,8 +56,28 @@ para mejorar sus productos.
 
 ## 3. Ejecutar
 
+Antes de la primera vez, cree la clave que firma las sesiones (JWT). Sin ella la API no arranca. Cada equipo usa la suya:
+
+```powershell
+$b = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $clave = [Convert]::ToBase64String($b)
+dotnet user-secrets set "Jwt:Clave" $clave --project PAW_Jueves_API/PAW_Jueves_API
+```
+
+Para Docker, copie `.env.example` como `.env` y ponga en `JWT_CLAVE` una clave generada igual (`$clave` la muestra).
+
 - **Visual Studio**: abra las dos soluciones e inicie la API y la WEB (perfil `https` o `Container`).
-- **Todo con Docker**: `docker compose up --build` → WEB en http://localhost:5051, API en http://localhost:5135/scalar.
+- **Todo con Docker**: `docker compose up --build` → https://localhost:7280 (http://localhost:5051 redirige).
+  La API no se publica; para usar `/scalar`, ejecútela con Visual Studio o `dotnet run`.
+
+Docker crea su propio certificado y el navegador avisa. Para evitarlo, use el de desarrollo de .NET:
+
+```powershell
+dotnet dev-certs https --trust
+New-Item -ItemType Directory -Force certs
+dotnet dev-certs https -ep certs/localhost.pem --format Pem --no-password
+```
+
+y en `.env`: `SITIO_TLS=/certs/localhost.pem /certs/localhost.key`. La carpeta `certs` no se versiona.
 
 ## 4. Pruebas
 

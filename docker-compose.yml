@@ -6,8 +6,8 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${DB_PASSWORD:-Paw_Jueves2026}"
     ports:
-      # 1433 ya lo usa el SQL Server local; desde SSMS: localhost,14330
-      - "14330:1433"
+      # 1433 ya lo usa el SQL Server local; desde SSMS: localhost,14330. Solo desde esta PC.
+      - "127.0.0.1:14330:1433"
     volumes:
       - jn_bd_data:/var/opt/mssql
     healthcheck:
@@ -50,16 +50,16 @@ services:
     build:
       context: ./PAW_Jueves_API
       dockerfile: PAW_Jueves_API/Dockerfile
-    ports:
-      - "5135:8080"
+    # Sin puertos publicados: solo la usan la WEB y el proxy
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__Clave: "${JWT_CLAVE:?Falta JWT_CLAVE en .env (ver .env.example)}"
       # Dentro del contenedor "localhost" no es tu PC: se usa el servicio "db" y autenticacion SQL
       Variables__ConnectionString: "Server=db,1433; Database=JN_BD; User Id=sa; Password=${DB_PASSWORD:-Paw_Jueves2026}; TrustServerCertificate=True;"
       # Clave de Gemini: se lee del archivo .env (ignorado por git). Vacía = asistente deshabilitado
       Gemini__ApiKey: "${GEMINI_API_KEY:-}"
-      # Link de recuperacion: apunta al puerto publicado del servicio web
-      Variables__LinkForgot: "http://localhost:5051/Home/ChangePassword/"
+      # Link de recuperacion: la direccion publica del sitio
+      Variables__LinkForgot: "https://${SITIO:-localhost}:${PUERTO_HTTPS:-7280}/Home/ChangePassword/"
       Recuperacion__Clave: "${RECUPERACION_CLAVE:-}"
       Correo__Servidor: "${CORREO_SERVIDOR:-smtp.gmail.com}"
       Correo__Puerto: "${CORREO_PUERTO:-587}"
@@ -79,13 +79,14 @@ services:
     build:
       context: ./PAW_Jueves
       dockerfile: PAW_Jueves/Dockerfile
-    ports:
-      - "5051:8080"
     environment:
-      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_ENVIRONMENT: Production
+      # Toma del proxy el esquema (cookie Secure) y la IP real (limite de intentos). Es seguro
+      # porque el servicio no publica puertos: nadie mas puede mandar esas cabeceras.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Variables__ApiBaseUrl: "http://api:8080/api/"
-      # El chat lo abre el navegador, así que usa el puerto publicado de la API y no http://api
-      Variables__UrlHubChat: "http://localhost:5135/hubs/chat"
+      # El chat lo abre el navegador en el mismo sitio; el proxy lo pasa a la API
+      Variables__UrlHubChat: "/hubs/chat"
     volumes:
       # Llaves de Data Protection (antiforgery y sesion); sin esto se pierden al recrear el contenedor
       - web_keys:/app/App_Data/keys
@@ -102,7 +103,27 @@ services:
       timeout: 6s
       retries: 20
 
+  # HTTPS: https://localhost:7280 (http://localhost:5051 redirige)
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "${PUERTO_HTTP:-5051}:80"
+      - "${PUERTO_HTTPS:-7280}:443"
+    environment:
+      SITIO: "${SITIO:-localhost}"
+      PUERTO_PUBLICO: ":${PUERTO_HTTPS:-7280}"
+      # "internal" = certificado propio (el navegador avisa). Ver README, seccion 3.
+      SITIO_TLS: "${SITIO_TLS:-internal}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+    depends_on:
+      web:
+        condition: service_healthy
+
 volumes:
+  caddy_data:
   jn_bd_data:
   web_keys:
   web_uploads:
