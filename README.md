@@ -1,4 +1,4 @@
-# Proyecto JN (PAW_Jueves)
+# NexoSaldo (PAW_Jueves)
 
 Aplicación web de **gastos personales** hecha en ASP.NET Core 10:
 
@@ -8,19 +8,29 @@ Aplicación web de **gastos personales** hecha en ASP.NET Core 10:
 
 Funcionalidades: registro e inicio de sesión (BCrypt, JWT, límite de intentos), Mi cuenta (foto de perfil, datos),
 Settings (contraseña, moneda, tema), bitácora de actividad, Lock Screen, categorías y movimientos con presupuestos
-y alertas, dashboard con gráficos y un **asistente con IA (Gemini)**: chat y resumen del mes.
+y alertas, dashboard con gráficos, un **asistente con IA (Gemini)** con chat y resumen del mes, recuperación de
+acceso por correo y **solicitudes de soporte** con PDF, atención de un administrador y chat en tiempo real.
 
-## 1. Base de datos
+## 1. Claves y base de datos
 
-```bash
-docker compose up -d db
-docker compose up db-init
+Cree la clave que firma las sesiones (JWT). Sin ella no arrancan ni la API ni Docker. Cada equipo usa la suya:
+
+```powershell
+$b = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $clave = [Convert]::ToBase64String($b)
+dotnet user-secrets set "Jwt:Clave" $clave --project PAW_Jueves_API/PAW_Jueves_API
 ```
 
-`db-init` restaura el respaldo si la BD no existe y después aplica **todas** las migraciones en orden
-(son idempotentes: se pueden correr varias veces). Para ver la BD en SSMS: servidor `localhost,14330`, usuario `sa`.
+Para Docker, copie `.env.example` como `.env` y ponga en `JWT_CLAVE` una clave generada igual (`$clave` la muestra).
 
-La API en desarrollo (perfiles `http`, `https` y `Container` de Visual Studio) usa esa misma BD.
+Después, prepare la base según cómo vaya a ejecutar la API:
+
+| Cómo ejecuta la API | Base que usa | Cómo se prepara |
+|---|---|---|
+| Docker o perfil `Container` | SQL Server de Docker | `docker compose up db-init` |
+| Perfil `http` o `https`, `dotnet run` | SQL Server de su PC (`localhost`, autenticación de Windows) | Ejecute `BD/Respaldo.sql` una sola vez y luego `BD/Migraciones/*.sql` en orden |
+
+`db-init` restaura el respaldo si la BD no existe y después aplica **todas** las migraciones en orden
+(son idempotentes: se pueden correr varias veces). Para verla en SSMS: servidor `localhost,14330`, usuario `sa`.
 
 ## 2. Clave de Gemini (asistente IA)
 
@@ -50,20 +60,14 @@ disponible para su clave, por ejemplo `gemini-3.5-flash` o `gemini-3.1-flash-lit
 dotnet user-secrets set "Gemini:Modelo" "NOMBRE_DEL_MODELO" --project PAW_Jueves_API/PAW_Jueves_API
 ```
 
-**Privacidad:** a Gemini solo se envían totales agregados del mes (por categoría), nunca el nombre, correo,
-identificación ni las descripciones de los movimientos. En el plan gratuito Google puede usar las consultas
+**Privacidad:** el asistente envía a Gemini las preguntas que usted escribe y totales del mes por categoría, nunca
+el nombre, correo, identificación ni las descripciones de los movimientos. El chat de soporte le envía el texto de
+cada mensaje para moderarlo. No escriba datos sensibles en ninguno de los dos. En el plan gratuito Google puede usar las consultas
 para mejorar sus productos.
 
+Al registrarse, el navegador consulta la cédula escrita en `apis.gometa.org` para completar el nombre.
+
 ## 3. Ejecutar
-
-Antes de la primera vez, cree la clave que firma las sesiones (JWT). Sin ella la API no arranca. Cada equipo usa la suya:
-
-```powershell
-$b = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $clave = [Convert]::ToBase64String($b)
-dotnet user-secrets set "Jwt:Clave" $clave --project PAW_Jueves_API/PAW_Jueves_API
-```
-
-Para Docker, copie `.env.example` como `.env` y ponga en `JWT_CLAVE` una clave generada igual (`$clave` la muestra).
 
 - **Visual Studio**: abra las dos soluciones e inicie la API y la WEB (perfil `https` o `Container`).
 - **Todo con Docker**: `docker compose up --build` → https://localhost:7280 (http://localhost:5051 redirige).
@@ -82,7 +86,8 @@ y en `.env`: `SITIO_TLS=/certs/localhost.pem /certs/localhost.key`. La carpeta `
 ## 4. Pruebas
 
 ```powershell
-# Unitarias e integración. Con esta variable se usa una base temporal que se borra al terminar.
+# Unitarias e integración. Con esta variable se usa una base temporal que se borra al terminar
+# (su cuenta necesita permiso para crear bases). Sin ella, las pruebas con SQL se omiten.
 $env:NEXOSALDO_TEST_SQL = 'Server=localhost;Integrated Security=True;TrustServerCertificate=True'
 dotnet test PAW_Jueves/PAW_Jueves.Tests
 dotnet test PAW_Jueves_API/PAW_Jueves_API.Tests
@@ -100,11 +105,14 @@ Estado de la API: `/health/live` (el proceso responde) y `/health/ready` (ademá
 
 ## 5. Recuperación de acceso, roles y errores
 
-Aplicar `BD/Migraciones/007_RecuperacionRolesErrores.sql` después de las migraciones anteriores
-(con Docker: `docker compose up db-init`). Los usuarios existentes y nuevos reciben el rol
-`Usuario`; ningún usuario se convierte automáticamente en administrador. La respuesta de login,
-la sesión y el JWT incluyen el rol. El encabezado muestra nombre, rol y foto o iniciales.
-No se añade un panel administrativo.
+Hay dos roles: `Usuario` y `Administrador`. Toda cuenta nueva es `Usuario` y no hay pantalla para cambiar el rol.
+El administrador atiende las solicitudes de soporte (sección 6). Para nombrar uno, en SQL:
+
+```sql
+UPDATE dbo.Usuario SET IdRol = 2 WHERE CorreoElectronico = 'correo@ejemplo.com';
+```
+
+La persona debe cerrar sesión y volver a entrar.
 
 La recuperación requiere configurar los siguientes secretos de la API, mediante `dotnet user-secrets set`
 con `--project PAW_Jueves_API/PAW_Jueves_API`, o variables de entorno con `__` en lugar de `:`:
@@ -121,7 +129,8 @@ con `--project PAW_Jueves_API/PAW_Jueves_API`, o variables de entorno con `__` e
 En PowerShell, genere y guarde la clave sin imprimirla:
 
 ```powershell
-$claveRecuperacion = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(64))
+$b = New-Object byte[] 64; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$claveRecuperacion = [Convert]::ToBase64String($b)
 dotnet user-secrets set "Recuperacion:Clave" $claveRecuperacion --project PAW_Jueves_API/PAW_Jueves_API
 Remove-Variable claveRecuperacion
 ```
@@ -135,18 +144,6 @@ El enlace vence en una hora y es de un solo uso. SQL guarda solamente su huella 
 el consumo y la actualización BCrypt se realizan en una misma transacción. Rotar la clave invalida
 los enlaces anteriores. Los JWT ya emitidos conservan su vencimiento actual.
 Los errores técnicos de la API se guardan en `dbo.Error` y en `ILogger`; si SQL falla, queda el log.
-
-Las pruebas SQL son opcionales y usan una base temporal aislada, que eliminan al terminar.
-La cuenta necesita permisos para crear y eliminar esa base. Ejemplo en PowerShell:
-
-```powershell
-$env:NEXOSALDO_TEST_SQL = 'Server=localhost;Integrated Security=True;TrustServerCertificate=True'
-dotnet test PAW_Jueves_API/PAW_Jueves_API.Tests
-Remove-Item Env:NEXOSALDO_TEST_SQL
-```
-
-Sin esa variable, las pruebas de integración SQL aparecen como omitidas. Las pruebas de recuperación
-unitarias usan un correo falso y no envían mensajes reales.
 
 ## 6. Solicitudes de soporte y chat
 
