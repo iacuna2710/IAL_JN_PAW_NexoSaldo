@@ -1,0 +1,10 @@
+# Solo para las pruebas e2e (ver e2e/stack.ts). Vacía las claves que vengan de .env:
+# las pruebas nunca envían correos ni gastan cuota de Gemini.
+services:
+  api:
+    environment:
+      Gemini__ApiKey: ""
+      Correo__Cuenta: ""
+      Correo__Clave: ""
+      # Clave ficticia (64 bytes en cero) para probar la recuperación sin secretos reales
+      Recuperacion__Clave: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
