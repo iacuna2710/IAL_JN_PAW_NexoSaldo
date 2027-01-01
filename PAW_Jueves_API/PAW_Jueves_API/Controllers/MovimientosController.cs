@@ -63,7 +63,10 @@ namespace PAW_Jueves_API.Controllers
             return movimiento == null ? NotFound(new ResponseApi { Mensaje = "No se encontró el movimiento" }) : Ok(movimiento);
         }
 
-        /// <summary>POST /api/movimientos. 201 con el Id; incluye la alerta de presupuesto si aplica.</summary>
+        /// <summary>
+        /// POST /api/movimientos. 201 con el Id; incluye la alerta de presupuesto si aplica. Repetir el mismo
+        /// intento (misma Clave) devuelve el ya creado; con otros datos responde 409.
+        /// </summary>
         [HttpPost]
         public async Task<IActionResult> Crear(MovimientoRequest model, CancellationToken cancellationToken)
         {
@@ -73,16 +76,20 @@ namespace PAW_Jueves_API.Controllers
                 return UnprocessableEntity(new GuardarMovimientoResponse { Mensaje = error });
 
             await using var context = Conexion();
-            var id = await context.QuerySingleAsync<int>(new CommandDefinition(
+            var (id, repetido) = await context.QuerySingleAsync<(int, bool)>(new CommandDefinition(
                 "sp_CrearMovimiento",
-                new { IdUsuario = User.ObtenerIdUsuario(), model.IdCategoria, model.Tipo, model.Monto, Fecha = model.Fecha.ToDateTime(TimeOnly.MinValue), model.Descripcion },
+                new { IdUsuario = User.ObtenerIdUsuario(), model.IdCategoria, model.Tipo, model.Monto, Fecha = model.Fecha.ToDateTime(TimeOnly.MinValue), model.Descripcion, model.Clave },
                 commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
 
-            await _bitacora.RegistrarAsync(User.ObtenerIdUsuario(), "MovimientoCreado",
-                Detalle(model.Tipo, model.Monto, categoria!.Nombre), cancellationToken);
+            if (id < 0)
+                return Conflict(new GuardarMovimientoResponse { Mensaje = "Este formulario ya se envió con otros datos. Revise sus movimientos y abra uno nuevo." });
 
-            var respuesta = await ConAlertaAsync(new GuardarMovimientoResponse { IdMovimiento = id, Mensaje = "Se registró el movimiento" },
-                model, categoria, cancellationToken);
+            if (!repetido)
+                await _bitacora.RegistrarAsync(User.ObtenerIdUsuario(), "MovimientoCreado",
+                    Detalle(model.Tipo, model.Monto, categoria!.Nombre), cancellationToken);
+
+            var respuesta = await ConAlertaAsync(new GuardarMovimientoResponse { IdMovimiento = id, Mensaje = repetido ? "Este movimiento ya estaba registrado" : "Se registró el movimiento" },
+                model, categoria!, cancellationToken);
             return CreatedAtAction(nameof(Obtener), new { id }, respuesta);
         }
 

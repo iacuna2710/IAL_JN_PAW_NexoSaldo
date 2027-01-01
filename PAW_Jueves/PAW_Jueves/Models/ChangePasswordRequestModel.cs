@@ -1,14 +1,19 @@
-﻿namespace PAW_Jueves.Models
+using System.ComponentModel.DataAnnotations;
+
+namespace PAW_Jueves.Models;
+
+public sealed class ChangePasswordRequestModel
 {
-    /// <summary>
-    /// Modelo de la vista Views/Home/ChangePassword.cshtml, la pantalla a la que lleva el link de
-    /// recuperación de acceso.
-    ///
-    /// Estado actual: está VACÍO a propósito porque la pantalla todavía está en construcción
-    /// (solo muestra "EN CONSTRUCCION"). Cuando se complete, aquí irán los campos del formulario
-    /// de cambio de contraseña, por ejemplo la contraseña nueva y su confirmación.
-    /// </summary>
-    public class ChangePasswordRequestModel
-    {
-    }
+    [Required(ErrorMessage = "El enlace no es válido. Solicite uno nuevo."), StringLength(1024)]
+    public string Token { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "La contraseña nueva es obligatoria")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Use entre 8 y 100 caracteres.")]
+    [DataType(DataType.Password)]
+    public string ContrasennaNueva { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Confirme su contraseña")]
+    [Compare(nameof(ContrasennaNueva), ErrorMessage = "Las contraseñas no coinciden")]
+    [DataType(DataType.Password)]
+    public string ConfirmarContrasenna { get; set; } = string.Empty;
 }

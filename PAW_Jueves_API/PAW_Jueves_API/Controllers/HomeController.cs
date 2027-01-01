@@ -1,12 +1,10 @@
-﻿using System.Data;
+using System.Data;
 using Dapper;
 using Microsoft.AspNetCore.RateLimiting;
 using PAW_Jueves_API.Models;
 using PAW_Jueves_API.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace PAW_Jueves_API.Controllers
 {
@@ -30,15 +28,14 @@ namespace PAW_Jueves_API.Controllers
     /// Dependencias que recibe en el constructor primario (las entrega ASP.NET Core):
     ///  - _configuration: lee appsettings.json. Se usan "Variables:ConnectionString" (cadena de
     ///    conexión a SQL Server) y "Variables:LinkForgot" (inicio del link de recuperación).
-    ///  - _password: servicio IPasswordService (implementado por PasswordService) que cifra el
-    ///    id del usuario para el link de recuperación. Se registró en Program.cs.
+    ///  - _recuperacion: coordina tokens de uso único, correo y restablecimiento de contraseña.
     ///  - _hash: IHashService, hashea y verifica contraseñas con BCrypt.
     ///  - _token: ITokenService, genera el token JWT que se entrega al iniciar sesión.
     ///  - _bitacora: IBitacoraService, anota los inicios de sesión (correctos y fallidos).
     /// </summary>
     [ApiController]
     [Route("api/[controller]")]
-    public class HomeController(IConfiguration _configuration, IPasswordService _password,
+    public class HomeController(IConfiguration _configuration, RecuperacionService _recuperacion,
         IHashService _hash, ITokenService _token, IBitacoraService _bitacora) : ControllerBase
     {
         /// <summary>
@@ -99,8 +96,10 @@ namespace PAW_Jueves_API.Controllers
 
             return Ok(new LoginResponse
             {
-                Token = _token.Generar(usuario.IdUsuario, usuario.NombreCompleto),
+                Token = _token.Generar(usuario.IdUsuario, usuario.NombreCompleto, usuario.NombreRol),
                 IdUsuario = usuario.IdUsuario,
+                IdRol = usuario.IdRol,
+                NombreRol = usuario.NombreRol,
                 NombreCompleto = usuario.NombreCompleto,
                 FotoPerfil = usuario.FotoPerfil,
                 Moneda = usuario.Moneda
@@ -147,56 +146,22 @@ namespace PAW_Jueves_API.Controllers
             return Ok(new UsuarioResponse { Mensaje = "Se registró la información correctamente" });
         }
 
-        /// <summary>
-        /// POST /api/Home/Forgot. Primer paso de "Olvidé mi contraseña". Hace lo siguiente:
-        ///  1. Busca con sp_ConsultarCorreo un usuario ACTIVO que tenga ese correo.
-        ///  2. Si no existe, responde 404 y termina.
-        ///  3. Si existe, cifra su IdUsuario con PasswordService. El token resultante deja de
-        ///     ser válido 1 hora después de generarse.
-        ///  4. Arma el link de recuperación juntando Variables:LinkForgot + token, por ejemplo:
-        ///     https://localhost:7280/Home/ChangePassword/Xy7_aB-...  (el token va al final).
-        ///  5. Responde 200 con los datos del usuario.
-        ///
-        /// IMPORTANTE: el link se guarda en la variable linkCorreo pero TODAVÍA NO SE ENVÍA
-        /// a ningún lado (el envío por correo electrónico está pendiente) y tampoco se incluye
-        /// en la respuesta. Por ahora el link solo existe dentro de este método.
-        /// </summary>
-        /// <param name="model">JSON con el CorreoElectronico del usuario.</param>
-        /// <returns>
-        /// - 200 OK: el correo pertenece a un usuario activo. El cuerpo trae IdUsuario y NombreCompleto.
-        /// - 404 Not Found: el correo no existe o el usuario está inactivo.
-        ///   Mensaje = "No se validó la información correctamente".
-        /// - 400 Bad Request: el correo llegó vacío (lo responde [ApiController] solo).
-        /// </returns>
-        [HttpPost]
-        [Route("Forgot")]
-        public IActionResult Forgot(ForgotRequestModel model)
+        /// <summary>Solicita un enlace de recuperación de uso único, válido por una hora.</summary>
+        [HttpPost("Forgot")]
+        [EnableRateLimiting("credenciales")]
+        public async Task<IActionResult> Forgot(ForgotRequestModel model, CancellationToken cancellationToken)
         {
-            using var context = new SqlConnection(_configuration.GetValue<string>("Variables:ConnectionString"));
+            await _recuperacion.SolicitarAsync(model.CorreoElectronico, cancellationToken);
+            return Ok(new ResponseApi { Mensaje = "Si el correo está registrado, recibirá un enlace para recuperar su acceso." });
+        }
 
-            //Validar que el usuario exista
-            var parameters = new DynamicParameters();
-            parameters.Add("@CorreoElectronico", model.CorreoElectronico);
-
-            // Devuelve IdUsuario, Identificacion, NombreCompleto, CorreoElectronico y Estado,
-            // o null si no hay un usuario activo con ese correo
-            var response = context.QueryFirstOrDefault<UsuarioResponse>("sp_ConsultarCorreo", parameters);
-
-            if (response == null)
-                return NotFound(new UsuarioResponse { Mensaje = "No se validó la información correctamente" });
-
-            //Mecanismo de recuperación
-            // Se cifra el IdUsuario (por ejemplo 5) para que no aparezca a simple vista en el
-            // link: así nadie puede cambiar el número en la URL para entrar a otra cuenta.
-            // TimeSpan.FromHours(1) = el token vence 1 hora después de este momento.
-            var usuarioId = _password.Cifrar(response.IdUsuario.ToString(), TimeSpan.FromHours(1));
-            // Link completo = valor de "Variables:LinkForgot" en appsettings.json + token
-            var linkCorreo = _configuration.GetValue<string>("Variables:LinkForgot") + usuarioId;
-
-            //Enviar correo electrónico
-            // (Pendiente: aquí se enviará linkCorreo al CorreoElectronico del usuario.)
-
-            return Ok(response);
+        [HttpPut("ChangePassword")]
+        [EnableRateLimiting("credenciales")]
+        public async Task<IActionResult> ChangePassword(ChangePasswordRequestModel model, CancellationToken cancellationToken)
+        {
+            if (!await _recuperacion.RestablecerAsync(model.Token, model.ContrasennaNueva, cancellationToken))
+                return UnprocessableEntity(new ResponseApi { Mensaje = "El enlace no es válido, ya fue utilizado o expiró." });
+            return Ok(new ResponseApi { Mensaje = "Se actualizó su contraseña. Puede iniciar sesión." });
         }
     }
 }

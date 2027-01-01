@@ -21,5 +21,8 @@ namespace PAW_Jueves.Models
 
         [StringLength(250, ErrorMessage = "La descripción no puede tener más de 250 caracteres")]
         public string? Descripcion { get; set; }
+
+        /// <summary>Clave del intento: si el formulario se envía dos veces, la API no duplica el registro.</summary>
+        public Guid Clave { get; set; } = Guid.NewGuid();
     }
 }

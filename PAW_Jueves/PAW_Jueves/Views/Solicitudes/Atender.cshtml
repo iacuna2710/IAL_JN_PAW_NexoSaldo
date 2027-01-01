@@ -1,0 +1,57 @@
+@using PAW_Jueves.Services
+@model SolicitudModel
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Solicitud #@Model.IdSolicitud</h1>
+    <p class="page-subtitle">De @Model.NombreUsuario · registrada el @FormatoFecha.Mostrar(Model.FechaRegistro)</p>
+  </div>
+</div>
+
+<partial name="_Mensajes" />
+
+<div class="row g-4">
+  <div class="col-12 col-xl-7">
+    <div class="card p-4 border-light shadow-sm">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="card-title h5 mb-0">@Model.Titulo</h2>
+        <span class="badge @(Model.IdEstado switch { 1 => "text-bg-primary", 2 => "text-bg-success", _ => "text-bg-secondary" })">@Model.NombreEstado</span>
+      </div>
+      <p class="mb-4" style="white-space: pre-line">@Model.Descripcion</p>
+
+      @if (Model.EstaAbierta)
+      {
+        <form asp-action="Atender" asp-route-id="@Model.IdSolicitud" method="post">
+          <label for="solucion" class="form-label-custom">Solución</label>
+          <textarea id="solucion" name="solucion" class="form-control form-control-custom" rows="5" minlength="5" maxlength="4000" required></textarea>
+          <div class="d-flex gap-2 justify-content-end mt-3">
+            <a asp-action="Asignadas" class="btn btn-outline-secondary">Volver</a>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Marcar como atendida</button>
+          </div>
+        </form>
+      }
+      else
+      {
+        <div class="border-top pt-3">
+          <span class="form-label-custom d-block">Solución</span>
+          <p class="mb-1" style="white-space: pre-line">@Model.Solucion</p>
+          @if (Model.FechaFinalizacion is DateTime fin)
+          {
+            <small class="text-secondary">Finalizada el @FormatoFecha.Mostrar(fin)</small>
+          }
+        </div>
+        <div class="text-end mt-3"><a asp-action="Asignadas" class="btn btn-outline-secondary">Volver</a></div>
+      }
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-5">
+    <div class="card p-4 border-light shadow-sm h-100">
+      <span class="form-label-custom d-block mb-2">PDF adjunto</span>
+      <embed src="@Url.Action("Pdf", new { id = Model.IdSolicitud })#toolbar=0&navpanes=0&view=FitH" type="application/pdf" class="w-100 rounded border" style="height: 420px">
+      <a asp-action="Pdf" asp-route-id="@Model.IdSolicitud" target="_blank" class="btn btn-sm btn-outline-secondary mt-2">
+        <i class="bi bi-box-arrow-up-right"></i> Abrir en otra pestaña
+      </a>
+    </div>
+  </div>
+</div>

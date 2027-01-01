@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuracion
 <!DOCTYPE html>
 <html lang="en">
 
@@ -66,6 +67,53 @@
           </li>
         </ul>
       </div>
+
+      @{
+        var rolSoporte = Context.Session.GetInt32(ClavesSesion.IdRol);
+      }
+      @* Soporte: solo los usuarios regulares (rol 1) crean solicitudes; las atienden los administradores *@
+      @if (Context.Session.GetInt32(ClavesSesion.IdRol) == 1)
+      {
+        <div class="sidebar-menu-section">
+          <div class="sidebar-menu-title">Soporte</div>
+          <ul class="sidebar-menu-list">
+            <li class="sidebar-menu-item">
+              <a asp-controller="Solicitudes" asp-action="Index" class="sidebar-menu-link" id="menu-solicitudes" title="Solicitudes">
+                <i class="bi bi-mailbox"></i>
+                <span>Solicitudes</span>
+              </a>
+            </li>
+            <li class="sidebar-menu-item">
+              <a asp-controller="Chat" asp-action="Index" class="sidebar-menu-link" title="Chat">
+                <i class="bi bi-chat-dots"></i>
+                <span>Chat</span>
+                <span class="badge bg-danger ms-auto d-none" data-chat-contador></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      }
+      else if (Context.Session.GetInt32(ClavesSesion.IdRol) == 2)
+      {
+        <div class="sidebar-menu-section">
+          <div class="sidebar-menu-title">Soporte</div>
+          <ul class="sidebar-menu-list">
+            <li class="sidebar-menu-item">
+              <a asp-controller="Solicitudes" asp-action="Asignadas" class="sidebar-menu-link" id="menu-asignadas" title="Solicitudes asignadas">
+                <i class="bi bi-inbox"></i>
+                <span>Solicitudes asignadas</span>
+              </a>
+            </li>
+            <li class="sidebar-menu-item">
+              <a asp-controller="Chat" asp-action="Index" class="sidebar-menu-link" title="Chat">
+                <i class="bi bi-chat-dots"></i>
+                <span>Chat</span>
+                <span class="badge bg-danger ms-auto d-none" data-chat-contador></span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      }
     </div>
   </div>
 
@@ -106,11 +154,21 @@
           <button class="navbar-profile-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
                   aria-expanded="false" id="profile-dropdown">
             @{
-              // Foto de la sesión; si el usuario no ha subido ninguna, se usa la imagen por defecto
               var fotoPerfil = Context.Session.GetString(ClavesSesion.FotoPerfil);
+              var nombrePerfil = Context.Session.GetString(ClavesSesion.NombreCompleto);
             }
-            <img src="@(string.IsNullOrEmpty(fotoPerfil) ? Url.Content("~/images/avatar.png") : fotoPerfil)" alt="Foto de perfil" class="navbar-profile-img">
-            <span class="navbar-profile-name d-none d-md-inline">@Context.Session.GetString(ClavesSesion.NombreCompleto)</span>
+            @if (string.IsNullOrEmpty(fotoPerfil))
+            {
+              <span class="navbar-profile-img rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center" aria-label="Iniciales del perfil">@PAW_Jueves.Services.InicialesPerfil.Obtener(nombrePerfil)</span>
+            }
+            else
+            {
+              <img src="@fotoPerfil" alt="Foto de perfil" class="navbar-profile-img">
+            }
+            <span class="navbar-profile-name d-none d-md-inline-block text-start">
+              <span class="d-block">@nombrePerfil</span>
+              <small class="d-block text-muted">@Context.Session.GetString(ClavesSesion.NombreRol)</small>
+            </span>
             <i class="bi bi-chevron-down navbar-profile-caret"></i>
           </button>
           <ul class="dropdown-menu dropdown-menu-end dropdown-menu-profile" aria-labelledby="profile-dropdown">
@@ -145,7 +203,7 @@
     <footer class="footer-custom">
       <div class="footer-left">
         <span class="footer-logo">
-          <i class="bi bi-asterisk"></i> Spark Admin
+          <i class="bi bi-asterisk"></i> Nexo Saldo
         </span>
       </div>
     </footer>
@@ -158,6 +216,14 @@
   <script src="~/js/theme.js" asp-append-version="true"></script>
   <script src="~/js/dashboard.js" asp-append-version="true"></script>
   <script src="~/js/bloqueo.js" asp-append-version="true"></script>
+  @if (rolSoporte is 1 or 2)
+  {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"
+            integrity="sha512-7SRCYIJtR6F8ocwW7UxW6wGKqbSyqREDbfCORCbGLatU0iugBLwyOXpzhkPyHIFdBO0K2VCu57fvP2Twgx1o2A=="
+            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="~/js/chat.js" asp-append-version="true"
+            data-url-hub="@Configuracion["Variables:UrlHubChat"]" data-url-ticket="@Url.Action("Ticket", "Chat")"></script>
+  }
 </body>
 
 </html>

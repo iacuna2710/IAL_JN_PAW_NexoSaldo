@@ -93,5 +93,26 @@ namespace PAW_Jueves.Tests
 
             Assert.Equal("Login", Assert.IsType<RedirectToActionResult>(contexto.Result).ActionName);
         }
+
+        [Fact]
+        public void RolDistinto_RedirigeAlDashboard()
+        {
+            var contexto = Contexto(s => { Iniciada(s); s.SetInt32(ClavesSesion.IdRol, 1); });
+
+            new AutenticadoAttribute { Rol = 2 }.OnActionExecuting(contexto);
+
+            var redireccion = Assert.IsType<RedirectToActionResult>(contexto.Result);
+            Assert.Equal(("Index", "Home"), (redireccion.ActionName, redireccion.ControllerName));
+        }
+
+        [Fact]
+        public void RolCorrecto_DejaPasar()
+        {
+            var contexto = Contexto(s => { Iniciada(s); s.SetInt32(ClavesSesion.IdRol, 2); });
+
+            new AutenticadoAttribute { Rol = 2 }.OnActionExecuting(contexto);
+
+            Assert.Null(contexto.Result);
+        }
     }
 }

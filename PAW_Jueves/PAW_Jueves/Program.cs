@@ -15,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Activa el patrón MVC: controladores (HomeController, ErrorController) + vistas Razor (.cshtml)
 builder.Services.AddControllersWithViews();
+builder.Services.AddHealthChecks();
 // ApiClient: cliente para llamar a la API. Su dirección base es Variables:ApiBaseUrl
 // (por ejemplo https://localhost:7122/api/), así los controladores solo escriben "Home/Login".
 // Necesita IHttpContextAccessor para leer el token de la sesión y mandarlo a la API.
@@ -44,7 +45,12 @@ builder.Services.AddSession(opciones =>
 
 // Las llamadas con fetch (chat del asistente, resumen IA) mandan JSON, no un formulario: el token
 // antiforgery viaja en este header en lugar de un campo oculto.
-builder.Services.AddAntiforgery(opciones => opciones.HeaderName = "RequestVerificationToken");
+builder.Services.AddAntiforgery(opciones =>
+{
+    opciones.HeaderName = "RequestVerificationToken";
+    // Por defecto esta cookie no lleva Secure ni siquiera con HTTPS
+    opciones.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
 
 // Límite de intentos: máximo 5 POST por minuto por IP a Login y Register ([EnableRateLimiting("login")]).
 // Si se supera, vuelve al Login con el aviso "Demasiados intentos".
@@ -100,6 +106,10 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 // use HttpContext.Session (controladores y vistas como Error.cshtml).
 app.UseSession();
 
+// Las llamadas fetch (asistente, resumen IA) reciben JSON en vez de la página de error.
+// Va ANTES del exception handler para atrapar primero esas peticiones.
+app.UseMiddleware<PAW_Jueves.Middleware.ManejoErroresMiddleware>();
+
 // Si una acción lanza una excepción no controlada, se re-ejecuta en /Error/CapturarError,
 // que muestra la vista de error amigable (ver ErrorController).
 app.UseExceptionHandler("/Error/CapturarError");
@@ -128,6 +138,9 @@ app.UseAuthorization();
 // Sirve los archivos estáticos de wwwroot (css, js, imágenes, lib)
 app.MapStaticAssets();
 
+// Salud del proceso. No consulta la API: si la API cae, reiniciar la WEB no arregla nada.
+app.MapHealthChecks("/health/live");
+
 // Ruta por defecto: /{controlador}/{acción}/{id opcional}
 //  - "/"                          → Home/Login (valores por defecto)
 //  - "/Home/Register"             → HomeController.Register()
@@ -139,3 +152,6 @@ app.MapControllerRoute(
 
 // Arranca el servidor (https://localhost:7280 en el perfil https)
 app.Run();
+
+// Necesario para WebApplicationFactory<Program> en las pruebas.
+public partial class Program;

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace PAW_Jueves_API.Models
 {
@@ -14,7 +14,7 @@ namespace PAW_Jueves_API.Models
         /// Correo del usuario que olvidó su contraseña. Se envía a sp_ConsultarCorreo para
         /// buscar al usuario.
         /// </summary>
-        [Required]
+        [Required, EmailAddress, StringLength(100)]
         public string CorreoElectronico { get; set; } = string.Empty;
     }
 }

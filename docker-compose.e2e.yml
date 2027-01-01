@@ -1,0 +1,12 @@
+# Solo para las pruebas e2e (ver e2e/stack.ts). Vacía las claves que vengan de .env:
+# las pruebas nunca envían correos ni gastan cuota de Gemini.
+services:
+  api:
+    ports:
+      - "127.0.0.1:5135:8080" # para crear las cuentas de prueba
+    environment:
+      Gemini__ApiKey: ""
+      Correo__Cuenta: ""
+      Correo__Clave: ""
+      # Clave ficticia (64 bytes en cero) para probar la recuperación sin secretos reales
+      Recuperacion__Clave: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
