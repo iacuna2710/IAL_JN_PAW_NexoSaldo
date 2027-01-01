@@ -61,12 +61,22 @@ para mejorar sus productos.
 
 ## 4. Pruebas
 
-```bash
+```powershell
+# Unitarias e integración. Con esta variable se usa una base temporal que se borra al terminar.
+$env:NEXOSALDO_TEST_SQL = 'Server=localhost;Integrated Security=True;TrustServerCertificate=True'
 dotnet test PAW_Jueves/PAW_Jueves.Tests
 dotnet test PAW_Jueves_API/PAW_Jueves_API.Tests
+
+# E2E: levanta su propio docker-compose y lo borra al final. Apague antes su NexoSaldo (usa los mismos puertos).
+cd e2e
+npm ci
+npm test
 ```
 
-Las pruebas de Gemini usan un servidor falso: no necesitan clave ni gastan cuota. El CI (GitHub Actions) las corre en cada push.
+Ninguna prueba envía correos ni gasta cuota de Gemini. El CI (GitHub Actions) corre todo en cada pull request.
+Resultado de la última revisión y pendientes: [docs/REVISION.md](docs/REVISION.md).
+
+Estado de la API: `/health/live` (el proceso responde) y `/health/ready` (además llega a SQL).
 
 ## 5. Recuperación de acceso, roles y errores
 
@@ -118,9 +128,13 @@ Remove-Item Env:NEXOSALDO_TEST_SQL
 Sin esa variable, las pruebas de integración SQL aparecen como omitidas. Las pruebas de recuperación
 unitarias usan un correo falso y no envían mensajes reales.
 
-## 6. Solicitudes de soporte (tickets)
+## 6. Solicitudes de soporte y chat
 
-`BD/Migraciones/008_Solicitudes.sql` crea las tablas `Solicitud` y `SolicitudEstado` (Abierto, Atendido,
-Cancelado) y los procedimientos `sp_RegistrarSolicitud` (asigna la solicitud al administrador activo con
-menos solicitudes abiertas; falla si no hay ninguno) y `sp_CancelarSolicitud` (solo el dueño y solo si
-sigue abierta). Por ahora es solo base de datos: todavía no hay API ni pantallas que la usen.
+El usuario registra una solicitud con un PDF y se asigna al administrador activo con menos solicitudes abiertas.
+Ese administrador la atiende y el usuario recibe la solución por correo. Mientras está abierta, ambos pueden
+chatear en tiempo real (SignalR). Solo ellos dos ven la solicitud, el PDF y los mensajes.
+
+Con clave de Gemini, los mensajes se moderan (insultos y deportes). Si Gemini no responde o no tiene cuota,
+el mensaje se envía sin moderar y queda una advertencia en el log.
+
+Migraciones: 008 a 010 (solicitudes), 011 (chat) y 012 (evita duplicados si un formulario se envía dos veces).
